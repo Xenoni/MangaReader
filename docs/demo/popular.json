@@ -1,0 +1,32 @@
+{
+  "manga": [
+    {
+      "id": "night-platform",
+      "title": "Night Platform",
+      "summary": "A night-shift guard at a small train station keeps a log of the passengers who arrive after the last train has left. Demo content made for MangaReader.",
+      "status": "ongoing",
+      "cover": "https://raw.githubusercontent.com/Xenoni/MangaReader/main/docs/demo/covers/night-platform.png"
+    },
+    {
+      "id": "graphite",
+      "title": "Graphite",
+      "summary": "An art student finds that every line she erases shows up somewhere else in the city. Demo content made for MangaReader.",
+      "status": "completed",
+      "cover": "https://raw.githubusercontent.com/Xenoni/MangaReader/main/docs/demo/covers/graphite.png"
+    },
+    {
+      "id": "salt-and-static",
+      "title": "Salt and Static",
+      "summary": "Two radio operators on a lighthouse island try to answer a signal nobody else can hear. Demo content made for MangaReader.",
+      "status": "ongoing",
+      "cover": "https://raw.githubusercontent.com/Xenoni/MangaReader/main/docs/demo/covers/salt-and-static.png"
+    },
+    {
+      "id": "the-quiet-archive",
+      "title": "The Quiet Archive",
+      "summary": "A librarian catalogues books that haven't been written yet. Demo content made for MangaReader.",
+      "status": "ongoing",
+      "cover": "https://raw.githubusercontent.com/Xenoni/MangaReader/main/docs/demo/covers/the-quiet-archive.png"
+    }
+  ]
+}

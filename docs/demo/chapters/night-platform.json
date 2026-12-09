@@ -1,0 +1,76 @@
+{
+  "chapters": [
+    {
+      "id": "c1",
+      "number": 1,
+      "title": "The Last Timetable",
+      "date": "2026-01-15T12:00:00Z"
+    },
+    {
+      "id": "c2",
+      "number": 2,
+      "title": "Lanterns",
+      "date": "2026-02-15T12:00:00Z"
+    },
+    {
+      "id": "c3",
+      "number": 3,
+      "title": "Ticket Without a Date",
+      "date": "2026-03-15T12:00:00Z"
+    },
+    {
+      "id": "c4",
+      "number": 4,
+      "title": "Crossing",
+      "date": "2026-04-15T12:00:00Z"
+    },
+    {
+      "id": "c5",
+      "number": 5,
+      "title": "Fog Signal",
+      "date": "2026-05-15T12:00:00Z"
+    },
+    {
+      "id": "c6",
+      "number": 6,
+      "title": "Platform Two",
+      "date": "2026-06-15T12:00:00Z"
+    },
+    {
+      "id": "c7",
+      "number": 7,
+      "title": "The Night Inspector",
+      "date": "2026-07-15T12:00:00Z"
+    },
+    {
+      "id": "c8",
+      "number": 8,
+      "title": "Lost Property",
+      "date": "2026-08-15T12:00:00Z"
+    },
+    {
+      "id": "c9",
+      "number": 9,
+      "title": "Coal and Tea",
+      "date": "2026-09-15T12:00:00Z"
+    },
+    {
+      "id": "c10",
+      "number": 10,
+      "title": "Switchman",
+      "date": "2026-10-15T12:00:00Z"
+    },
+    {
+      "id": "c11",
+      "number": 11,
+      "title": "First Light",
+      "date": "2026-11-15T12:00:00Z"
+    },
+    {
+      "id": "c12",
+      "number": 12,
+      "title": "Departure",
+      "date": "2026-12-15T12:00:00Z"
+    }
+  ]
+}

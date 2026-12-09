@@ -2,7 +2,7 @@
 
 How to build the app **from Linux with xtool** and install it on the iPhone over USB. Tested on Fedora (Nobara).
 
-If you only want to install it, there's no need to build: see "Install" in the [README](README.md).
+If you only want to install it, there's no need to build: see [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ---
 

@@ -1,0 +1,16 @@
+{
+  "chapters": [
+    {
+      "id": "c1",
+      "number": 1,
+      "title": "Accession Number",
+      "date": "2026-01-15T12:00:00Z"
+    },
+    {
+      "id": "c2",
+      "number": 2,
+      "title": "Overdue",
+      "date": "2026-02-15T12:00:00Z"
+    }
+  ]
+}
