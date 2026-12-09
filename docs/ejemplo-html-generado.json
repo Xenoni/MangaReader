@@ -1,0 +1,42 @@
+{
+  "id": "ejemplo-generado",
+  "name": "Ejemplo generado (Español)",
+  "version": 1,
+  "type": "html",
+  "baseURL": "https://tiras.example.org",
+  "imageHeaders": { "Referer": "https://tiras.example.org/" },
+  "popular": {
+    "url": "/es/",
+    "list": "ul.webtoon_list > li",
+    "id": "a@href => /es/(.+/list\\?title_no=\\d+)",
+    "title": ["strong.title", "img@alt"],
+    "cover": "img@src"
+  },
+  "search": {
+    "url": "/es/search?keyword={query}",
+    "list": "ul.webtoon_list > li",
+    "id": "a@href => /es/(.+/list\\?title_no=\\d+)",
+    "title": ["strong.title", "img@alt"],
+    "cover": "img@src"
+  },
+  "chapters": {
+    "url": "/es/{idRaw}&page={page}",
+    "paged": true,
+    "scope": "<ul id=\"_listUl\"[\\s\\S]*?</ul>",
+    "count": "#_listUl > li@data-episode-no",
+    "generate": {
+      "match": "^(.+)/list\\?title_no=(\\d+)$",
+      "id": "$1/ep-{n}/viewer?title_no=$2&episode_no={n}"
+    },
+    "list": "#_listUl > li",
+    "id": "a@href => /es/(.+)$",
+    "number": ".tx => #(\\d+)",
+    "title": ".subj => ^(?!EP \\d+$)(.+)$",
+    "order": "desc"
+  },
+  "pages": {
+    "url": "/es/{idRaw}",
+    "list": "#_imageList img._images:not([data-url*=warning])",
+    "page": "@data-url"
+  }
+}

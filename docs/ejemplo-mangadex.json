@@ -1,0 +1,43 @@
+{
+  "id": "mangadex-api",
+  "name": "MangaDex (ejemplo importado)",
+  "version": 1,
+  "type": "json",
+  "baseURL": "https://api.mangadex.org",
+  "pageSize": 24,
+  "popular": {
+    "url": "/manga?limit=24&offset={offset}&includes[]=cover_art&hasAvailableChapters=true&order[followedCount]=desc&contentRating[]=safe&contentRating[]=suggestive",
+    "list": "data",
+    "id": "id",
+    "title": ["attributes.title.en", "attributes.title.ja-ro"],
+    "cover": "https://uploads.mangadex.org/covers/{id}/{relationships[type=cover_art].attributes.fileName}.256.jpg",
+    "summary": ["attributes.description.es", "attributes.description.en"],
+    "status": "attributes.status"
+  },
+  "search": {
+    "url": "/manga?limit=24&offset={offset}&title={query}&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive",
+    "list": "data",
+    "id": "id",
+    "title": ["attributes.title.en", "attributes.title.ja-ro"],
+    "cover": "https://uploads.mangadex.org/covers/{id}/{relationships[type=cover_art].attributes.fileName}.256.jpg",
+    "summary": ["attributes.description.es", "attributes.description.en"],
+    "status": "attributes.status"
+  },
+  "chapters": {
+    "url": "/manga/{id}/feed?limit=100&translatedLanguage[]=es-la&translatedLanguage[]=es&translatedLanguage[]=en&order[chapter]=asc&includeExternalUrl=0",
+    "list": "data",
+    "id": "id",
+    "number": "attributes.chapter",
+    "volume": "attributes.volume",
+    "title": "attributes.title",
+    "language": "attributes.translatedLanguage",
+    "date": "attributes.publishAt",
+    "dateFormat": "iso8601",
+    "order": "asc"
+  },
+  "pages": {
+    "url": "/at-home/server/{id}",
+    "list": "chapter.data",
+    "page": "{$.baseUrl}/data/{$.chapter.hash}/{.}"
+  }
+}

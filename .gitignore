@@ -1,0 +1,17 @@
+.build/
+.swiftpm/
+xtool/
+build/
+build-info/
+*.xcodeproj
+*.ipa
+.DS_Store
+.bsp/
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.pem
+*.key
+.env
+.env.*

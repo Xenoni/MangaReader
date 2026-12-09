@@ -1,0 +1,34 @@
+{
+  "id": "ejemplo-cabeceras",
+  "name": "Ejemplo con cabeceras",
+  "version": 1,
+  "type": "html",
+  "baseURL": "https://lector.example.org",
+  "imageHeaders": { "Referer": "https://lector.example.org/" },
+  "popular": {
+    "url": "/mangas/new?page={page}",
+    "list": "div.grid.grid-cols-2 > div",
+    "id": "a@href => /manga/(\\d+/[^/?#]+)",
+    "title": "div.font-black",
+    "cover": "img@data-src"
+  },
+  "search": {
+    "url": "/search?q={query}&type=&status=&page={page}",
+    "list": "div.grid.grid-cols-2 > div",
+    "id": "a@href => /manga/(\\d+/[^/?#]+)",
+    "title": "div.font-black",
+    "cover": "img@data-src"
+  },
+  "chapters": {
+    "url": "/manga/{id}",
+    "list": "#chapters a",
+    "id": "@href => /chapters/(.+)$",
+    "number": ". => Chapter ([0-9]+(?:\\.[0-9]+)?)",
+    "order": "desc"
+  },
+  "pages": {
+    "url": "/chapters/{id}",
+    "list": "img.js-page",
+    "page": "@data-src"
+  }
+}

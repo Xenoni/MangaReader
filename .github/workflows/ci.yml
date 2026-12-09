@@ -1,0 +1,190 @@
+# Pruebas, IPA sin firmar y publicación de versiones.
+#
+# Endurecimiento (igual que en indestructible-port-kit):
+#  - el token es de solo lectura salvo en el job «release», que es el único que escribe;
+#  - cada acción va fijada a un commit y cada herramienta descargada se comprueba con su SHA-256;
+#  - no se usa pull_request_target ni ningún secreto: los PR de otros no pueden tocar nada;
+#  - los datos que vienen de fuera (nombre de la etiqueta) pasan por variables de entorno, nunca
+#    se insertan directamente en un script.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # 1) Pruebas de la lógica (parsers, biblioteca) en Linux. Rápido y gratis.
+  test:
+    name: Tests (Linux)
+    runs-on: ubuntu-24.04
+    # swift:6.0, fijada por digest para que una imagen cambiada no entre sin revisarla.
+    container: swift:6.0@sha256:646507d024af87c2539365aefdcf55ec045ea8b3dc53d05d468fe1908fe7f7c3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: swift test (solo las versiones de Package.resolved)
+        run: swift test --force-resolved-versions
+
+  # 2) Secretos en todo el historial.
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-24.04
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar gitleaks (comprobado)
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+      - name: Revisar todos los commits
+        run: '"$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --no-banner'
+
+  # 3) IPA sin firmar, compilado en macOS con XcodeGen + xcodebuild.
+  build-ipa:
+    name: IPA (macOS)
+    runs-on: macos-15
+    needs: test
+    env:
+      XCODEGEN_VERSION: "2.49.0"
+      XCODEGEN_SHA256: "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
+      SWIFTSOUP_REVISION: "e7f85f4d3dd91ca9a1e94d3328aa1ed5120a8c0f"
+      REF_TYPE: ${{ github.ref_type }}
+      REF_NAME: ${{ github.ref_name }}
+      RUN_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Versión
+        id: version
+        run: |
+          set -eu
+          if [ "$REF_TYPE" = "tag" ]; then
+            if ! printf '%s' "$REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::las etiquetas de versión deben ser vX.Y.Z"
+              exit 1
+            fi
+            version="${REF_NAME#v}"
+          else
+            version="0.0.0"
+          fi
+          echo "marketing=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Instalar XcodeGen (comprobado)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+
+      - name: Generar proyecto Xcode
+        run: |
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          # Mismas versiones de dependencias que en Package.resolved.
+          pins="MangaReader.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
+          mkdir -p "$pins"
+          cp Package.resolved "$pins/Package.resolved"
+
+      - name: Compilar (archive sin firmar)
+        env:
+          MARKETING_VERSION: ${{ steps.version.outputs.marketing }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build }}
+        run: |
+          xcodebuild archive \
+            -project MangaReader.xcodeproj \
+            -scheme MangaReaderApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/MangaReader.xcarchive \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Comprobar la dependencia usada
+        run: |
+          resolved=$(find MangaReader.xcodeproj -name Package.resolved | head -1)
+          if [ -z "$resolved" ] || ! grep -q "\"revision\" : \"$SWIFTSOUP_REVISION\"" "$resolved"; then
+            echo "::error::SwiftSoup no es la revisión fijada en Package.resolved"
+            cat "$resolved" 2>/dev/null || true
+            exit 1
+          fi
+
+      - name: Empaquetar .ipa
+        run: |
+          mkdir -p build/ipa/Payload
+          APP=$(find build/MangaReader.xcarchive/Products -maxdepth 3 -name '*.app' | head -1)
+          if [ -z "$APP" ]; then
+            echo "El archive no contiene ninguna .app. Contenido:"
+            find build/MangaReader.xcarchive -maxdepth 4
+            exit 1
+          fi
+          cp -R "$APP" build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../MangaReader.ipa Payload
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MangaReader-ipa
+          path: build/MangaReader.ipa
+          if-no-files-found: error
+
+  # 4) Solo al subir una etiqueta vX.Y.Z: publica el IPA con su SHA-256 y una atestación de origen
+  #    (prueba firmada de que lo compiló este workflow a partir de ese commit).
+  release:
+    name: Publicar versión
+    if: github.ref_type == 'tag'
+    needs: [test, secrets, build-ipa]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # crear la versión
+      id-token: write # firmar la atestación
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: MangaReader-ipa
+          path: dist
+
+      - name: Nombre y suma de comprobación
+        run: |
+          set -eu
+          cd dist
+          mv MangaReader.ipa "MangaReader-$TAG.ipa"
+          sha256sum "MangaReader-$TAG.ipa" > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/MangaReader-${{ github.ref_name }}.ipa
+
+      - name: Crear la versión en GitHub
+        run: |
+          gh release create "$TAG" "dist/MangaReader-$TAG.ipa" dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" \
+            --notes "IPA sin firmar: se firma al instalarlo (SideStore, AltStore o xtool). Comprueba el origen con: gh attestation verify MangaReader-$TAG.ipa --repo $GITHUB_REPOSITORY"

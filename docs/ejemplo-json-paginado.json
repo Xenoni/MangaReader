@@ -1,0 +1,39 @@
+{
+  "id": "ejemplo-json-paginado",
+  "name": "Ejemplo JSON paginado (Español)",
+  "version": 1,
+  "type": "json",
+  "baseURL": "https://api.paginada.example.org",
+  "popular": {
+    "url": "/api/v1/manhuas/search?page={page}&perPage=24&sort=popular",
+    "list": "data",
+    "id": "{id}/{slug}",
+    "title": "title",
+    "cover": "cover_thumb_url",
+    "summary": "synopsis"
+  },
+  "search": {
+    "url": "/api/v1/manhuas/search?q={query}&page={page}&perPage=24",
+    "list": "data",
+    "id": "{id}/{slug}",
+    "title": "title",
+    "cover": "cover_thumb_url",
+    "summary": "synopsis"
+  },
+  "chapters": {
+    "url": "/api/v1/chapters/manhua/{idRaw.1}?page={page}&perPage=100&sort=asc",
+    "paged": true,
+    "totalPages": "meta.totalPages",
+    "list": "data",
+    "id": "chapterNumber",
+    "number": "chapterNumber",
+    "volume": "volume",
+    "title": "title",
+    "date": "publishedAt"
+  },
+  "pages": {
+    "url": "/api/v1/chapters/{mangaIDRaw.2}/{idRaw}",
+    "list": "data.pages",
+    "page": ["imageUrl", "imageWebp"]
+  }
+}

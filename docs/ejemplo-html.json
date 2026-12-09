@@ -1,0 +1,42 @@
+{
+  "id": "ejemplo-html",
+  "name": "Ejemplo HTML",
+  "version": 1,
+  "type": "html",
+  "baseURL": "https://mangas.example.org",
+  "popular": {
+    "url": "/manga/page/{page}",
+    "firstURL": "/manga",
+    "list": "#book_list > div.item",
+    "id": "div.wrap_img a@href => /manga/([^/?#]+)",
+    "title": "h3.title a",
+    "cover": ".wrap_img img@src",
+    "summary": "div.summary",
+    "status": "div.status"
+  },
+  "search": {
+    "url": "/page/{page}?search={query}&search_by=book_name",
+    "firstURL": "/?search={query}&search_by=book_name",
+    "list": "#book_list > div.item",
+    "id": "div.wrap_img a@href => /manga/([^/?#]+)",
+    "title": "h3.title a",
+    "cover": ".wrap_img img@src",
+    "summary": "div.summary",
+    "status": "div.status"
+  },
+  "chapters": {
+    "url": "/manga/{id}",
+    "list": "div.chapters tr[data-jump]",
+    "id": "div.chapter a@href => /(c[^/?#]+)$",
+    "number": "div.chapter a => Chapter ([0-9]+(?:\\.[0-9]+)?)",
+    "title": "div.chapter a => Chapter [0-9.]+:\\s*(.+)",
+    "date": ".update_time",
+    "dateFormat": "MMM-dd-yyyy",
+    "order": "desc"
+  },
+  "pages": {
+    "url": "/manga/{mangaID}/{id}",
+    "scope": "(?s)var thzq=\\[(.*?)\\];",
+    "regex": "'(https?://[^']+)'"
+  }
+}
