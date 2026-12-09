@@ -2,18 +2,18 @@
 import SwiftUI
 import MangaCore
 
-/// Estado de una descarga en cola o en curso.
+/// State of a queued or running download.
 struct DownloadProgress: Equatable {
     var label: String
     var fraction: Double
 }
 
-/// Pestañas principales de la app.
+/// The app's main tabs.
 enum AppTab: Hashable {
     case library, browse, downloads, settings
 }
 
-/// Estado global de la app: fuentes, biblioteca y descargas.
+/// The app's global state: sources, library and downloads.
 @MainActor
 final class AppModel: ObservableObject {
     private let settingsStore = SettingsStore(fileURL: SettingsStore.defaultFileURL())
@@ -24,39 +24,39 @@ final class AppModel: ObservableObject {
     private let background = BackgroundDownloads.shared
     private let notifier = DownloadNotifier.shared
 
-    /// Preferencias del usuario (se guardan solas al cambiarlas).
+    /// User preferences (saved automatically when changed).
     @Published private(set) var settings: AppSettings
-    /// Fuentes que importaste (archivos .json).
+    /// Sources you imported (.json files).
     @Published private(set) var customSources: [SourceDefinition]
-    /// Fuentes configuradas según los ajustes. Se reconstruye al cambiar idiomas o calidad.
+    /// Sources set up from the settings. Rebuilt when languages or quality change.
     @Published private(set) var registry: SourceRegistry
-    /// Sube cada vez que se reconstruye `registry`, para que las pantallas recarguen.
+    /// Goes up each time `registry` is rebuilt, so screens reload.
     @Published private(set) var registryVersion = 0
     @Published private(set) var libraryEntries: [LibraryEntry] = []
-    /// IDs de los capítulos que ya están guardados en el iPhone.
+    /// IDs of chapters already saved on the iPhone.
     @Published private(set) var downloadedIDs: Set<String> = []
-    /// Capítulos en cola o descargándose (clave: ID del capítulo).
+    /// Chapters queued or downloading (key: chapter ID).
     @Published private(set) var downloading: [String: DownloadProgress] = [:]
-    /// Mensaje del último error de descarga; la interfaz lo muestra y lo borra.
+    /// Message of the last download error; the UI shows it and clears it.
     @Published var downloadError: String?
-    /// Pestaña visible. Permite saltar a Buscar desde otras pantallas.
+    /// Visible tab. Lets other screens jump to Browse.
     @Published var selectedTab: AppTab = .library
-    /// Se activa para que Buscar abra el teclado en cuanto aparezca.
+    /// Set so Browse opens the keyboard as soon as it appears.
     @Published var focusSearch = false
-    /// Sube cada vez que se guarda una portada nueva, para que las vistas la recarguen.
+    /// Goes up each time a new cover is saved, so views reload it.
     @Published private(set) var coverVersion = 0
 
     private var queue: [(chapter: Chapter, manga: Manga)] = []
     private var downloadTasks: [String: Task<Void, Never>] = [:]
-    /// Cuántos capítulos se bajan a la vez (cada uno ya baja varias páginas en paralelo).
+    /// How many chapters download at once (each already downloads several pages in parallel).
     private var maxParallelChapters: Int { settings.parallelChapters }
-    /// Cuenta de la tanda actual, para el progreso global (segundo plano).
+    /// Count of the current batch, for the overall progress (background).
     private var batch = DownloadBatch()
 
     init() {
         let loaded = SettingsStore(fileURL: SettingsStore.defaultFileURL()).load()
         let store = SourceStore(directory: SourceStore.defaultDirectory())
-        // Borra copias importadas de fuentes que ahora vienen incluidas (hoy solo MangaDex).
+        // Deletes imported copies of sources that are now included (today only MangaDex).
         store.purgeBuiltIns()
         let custom = store.list()
         settings = loaded
@@ -70,13 +70,13 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Fuentes activas: las que se ofrecen en Buscar.
+    /// Turned-on sources: the ones offered in Browse.
     var enabledSources: [any Source] {
         registry.enabledSources(disabled: settings.disabledSourceIDs)
     }
 
-    /// Fuente elegida en Buscar. Si ya no está activa se usa la primera que lo esté;
-    /// `nil` si desactivaste todas.
+    /// Source chosen in Browse. If it's no longer on, the first one that is;
+    /// `nil` if you turned them all off.
     var source: (any Source)? {
         let active = enabledSources
         return active.first { $0.id == settings.selectedSourceID } ?? active.first
@@ -86,7 +86,7 @@ final class AppModel: ObservableObject {
         settings.isSourceEnabled(id)
     }
 
-    /// Activa o desactiva una fuente en Buscar. Lo que guardaste de ella no se toca.
+    /// Turns a source on or off in Browse. What you saved from it is left alone.
     func setSource(_ id: String, enabled: Bool) {
         updateSettings { settings in
             settings.disabledSourceIDs.removeAll { $0 == id }
@@ -94,29 +94,29 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// La fuente del manga. Si ya no existe (una importada que quitaste), falla con un error claro
-    /// en vez de preguntarle a otra fuente con identificadores que no son suyos.
+    /// The manga's source. If it no longer exists (an import you removed), fails with a clear error
+    /// instead of asking another source with identifiers that aren't its own.
     func source(for manga: Manga) -> any Source {
         registry.source(id: manga.sourceID) ?? UnavailableSource(id: manga.sourceID)
     }
 
-    /// Cabeceras que exige la fuente de este manga para servir sus imágenes (casi siempre ninguna).
+    /// Headers this manga's source requires to serve its images (almost always none).
     func imageHeaders(for manga: Manga) -> [String: String] {
         source(for: manga).imageHeaders
     }
 
-    // MARK: - Fuentes importadas
+    // MARK: - Imported sources
 
-    /// Lee y valida una fuente sin guardarla. Si reemplazaría a otra (`needsConfirmation`), la interfaz
-    /// pregunta antes de llamar a `confirmImport`.
+    /// Reads and validates a source without saving it. If it would replace another (`needsConfirmation`),
+    /// the UI asks before calling `confirmImport`.
     func prepareImport(data: Data) throws -> SourceImport {
         try sourceStore.prepare(data)
     }
 
-    /// Descarga una definición desde un enlace https y la valida, sin guardarla.
+    /// Downloads a definition from an https link and validates it, without saving it.
     func prepareImport(from url: URL) async throws -> SourceImport {
         guard url.scheme?.lowercased() == "https" else {
-            throw SourceDefinitionError.insecureURL("enlace")
+            throw SourceDefinitionError.insecureURL(L("link"))
         }
         var request = URLRequest(url: url)
         request.setValue("MangaReaderPersonal/1.0", forHTTPHeaderField: "User-Agent")
@@ -124,10 +124,10 @@ final class AppModel: ObservableObject {
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw SourceError.badStatus(http.statusCode)
         }
-        return try prepareImport(data: data)   // decode rechaza los archivos de más de 200 KB
+        return try prepareImport(data: data)   // decode rejects files over 200 KB
     }
 
-    /// Guarda una fuente ya validada (y confirmada, si reemplaza a otra).
+    /// Saves an already validated source (and confirmed, if it replaces another).
     @discardableResult
     func confirmImport(_ pending: SourceImport) throws -> SourceDefinition {
         let definition = try sourceStore.save(pending)
@@ -136,8 +136,8 @@ final class AppModel: ObservableObject {
         return definition
     }
 
-    /// Quita una fuente importada. Lo que guardaste de ella (biblioteca, descargas) se conserva,
-    /// pero no se podrá abrir hasta que la vuelvas a importar.
+    /// Removes an imported source. What you saved from it (library, downloads) is kept,
+    /// but can't be opened until you import it again.
     func removeSource(id: String) {
         sourceStore.remove(id: id)
         customSources = sourceStore.list()
@@ -153,12 +153,12 @@ final class AppModel: ObservableObject {
         registryVersion += 1
     }
 
-    // MARK: - Títulos
+    // MARK: - Titles
 
-    /// Título del manga: en español si existe, si no en inglés, si no el principal de la fuente.
+    /// The manga's title in the chosen title language, or the source's main title.
     func title(of manga: Manga) -> String {
         var shown = manga
-        // Copias antiguas (p. ej. en Descargas) no traen títulos alternativos: se toman de la biblioteca.
+        // Old copies (e.g. in Downloads) have no alternative titles: take them from the library.
         if shown.altTitles == nil,
            let saved = libraryEntries.first(where: { $0.manga.id == manga.id && $0.manga.sourceID == manga.sourceID }) {
             shown.altTitles = saved.manga.altTitles
@@ -166,8 +166,8 @@ final class AppModel: ObservableObject {
         return shown.displayTitle(.auto)
     }
 
-    /// Completa, una sola vez por manga, los títulos en otros idiomas de lo que ya está
-    /// en la biblioteca (se guardó antes de que existieran).
+    /// Fills in, once per manga, the titles in other languages of what is already
+    /// in the library (saved before they existed).
     private func refreshLibraryMetadata() async {
         let pending = libraryEntries.map(\.manga).filter { $0.altTitles == nil }
         guard !pending.isEmpty else { return }
@@ -181,9 +181,9 @@ final class AppModel: ObservableObject {
         await refreshLibrary()
     }
 
-    // MARK: - Ajustes
+    // MARK: - Settings
 
-    /// Aplica un cambio a los ajustes, lo guarda y reconstruye las fuentes si hace falta.
+    /// Applies a settings change, saves it and rebuilds the sources if needed.
     func updateSettings(_ change: (inout AppSettings) -> Void) {
         var updated = settings
         change(&updated)
@@ -202,9 +202,9 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: - Idioma de los capítulos
+    // MARK: - Chapter language
 
-    /// Idioma que elegiste para este manga, si has elegido alguno.
+    /// The language you chose for this manga, if any.
     func chapterLanguage(for manga: Manga) -> String? {
         settings.mangaChapterLanguages[AppSettings.languageKey(sourceID: manga.sourceID, mangaID: manga.id)]
     }
@@ -215,15 +215,15 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: - Navegación
+    // MARK: - Navigation
 
-    /// Va a la pestaña Buscar y abre el teclado en la barra de búsqueda.
+    /// Goes to the Browse tab and opens the keyboard in the search bar.
     func openSearch() {
         focusSearch = true
         selectedTab = .browse
     }
 
-    // MARK: - Biblioteca
+    // MARK: - Library
 
     func refreshLibrary() async {
         libraryEntries = await library.all()
@@ -249,23 +249,23 @@ final class AppModel: ObservableObject {
         await refreshLibrary()
     }
 
-    /// Solo guarda progreso de mangas que están en la biblioteca.
+    /// Only saves progress for mangas in the library.
     func markRead(_ chapter: Chapter, in manga: Manga) async {
         await library.markRead(chapter, in: manga)
         await refreshLibrary()
     }
 
-    // MARK: - Portadas
+    // MARK: - Covers
 
-    /// Guarda la portada para verla sin conexión.
+    /// Saves the cover to show it offline.
     func cacheCover(of manga: Manga) async {
         if await covers.cache(manga, headers: imageHeaders(for: manga)) != nil {
             coverVersion += 1
         }
     }
 
-    /// Al abrir la app: baja las portadas que falten de biblioteca y descargas,
-    /// y borra las de mangas que ya no están en ninguna de las dos.
+    /// On launch: downloads missing covers of the library and downloads,
+    /// and deletes those of mangas in neither.
     private func syncCovers() async {
         var seen = Set<String>()
         var wanted: [Manga] = []
@@ -281,7 +281,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: - Descargas
+    // MARK: - Downloads
 
     func refreshDownloads() async {
         let items = await downloads.all()
@@ -292,7 +292,7 @@ final class AppModel: ObservableObject {
         downloadedIDs.contains(chapter.id)
     }
 
-    /// Capítulos descargados de un manga, en orden ascendente. Sirve para leer sin conexión.
+    /// A manga's downloaded chapters, in ascending order. Used to read offline.
     func downloadedChapters(for manga: Manga) async -> [Chapter] {
         let items = await downloads.all()
         return items
@@ -342,14 +342,14 @@ final class AppModel: ObservableObject {
         await refreshDownloads()
     }
 
-    /// Cancela todo lo que está en cola o descargándose.
+    /// Cancels everything queued or downloading.
     func cancelAllDownloads() {
         for id in Array(downloading.keys) {
             cancelDownload(id)
         }
     }
 
-    /// Borra varios capítulos descargados de una vez.
+    /// Deletes several downloaded chapters at once.
     func deleteDownloads(_ items: [DownloadedChapter]) async {
         for item in items {
             await downloads.delete(item)
@@ -362,7 +362,7 @@ final class AppModel: ObservableObject {
         await refreshDownloads()
     }
 
-    /// Arranca trabajos de la cola mientras haya hueco.
+    /// Starts queued jobs while there is room.
     private func pumpDownloads() {
         while downloadTasks.count < maxParallelChapters, !queue.isEmpty {
             let job = queue.removeFirst()
@@ -387,7 +387,7 @@ final class AppModel: ObservableObject {
                 outcome = .cancelled
             } else {
                 outcome = .failed
-                downloadError = "No se pudo descargar \(chapter.displayName): \(error.localizedDescription)"
+                downloadError = L("Couldn't download %1$@: %2$@", chapter.displayName, error.localizedDescription)
             }
         }
         downloading[chapter.id] = nil
@@ -399,7 +399,7 @@ final class AppModel: ObservableObject {
         pumpDownloads()
     }
 
-    /// Envía el progreso global al sistema (barra en segundo plano).
+    /// Sends the overall progress to the system (background progress bar).
     private func publishProgress() {
         background.update(
             fraction: batch.fraction(inFlight: downloading.values.map(\.fraction)),

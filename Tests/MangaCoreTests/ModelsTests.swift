@@ -3,10 +3,10 @@ import XCTest
 
 final class ModelsTests: XCTestCase {
     func testChapterDisplayName() {
-        XCTAssertEqual(Chapter(id: "a", mangaID: "m", number: 12, title: "Final").displayName, "Cap. 12 – Final")
-        XCTAssertEqual(Chapter(id: "a", mangaID: "m", number: 1.5).displayName, "Cap. 1.5")
+        XCTAssertEqual(Chapter(id: "a", mangaID: "m", number: 12, title: "Final").displayName, "Ch. 12 – Final")
+        XCTAssertEqual(Chapter(id: "a", mangaID: "m", number: 1.5).displayName, "Ch. 1.5")
         XCTAssertEqual(Chapter(id: "a", mangaID: "m", title: "Extra").displayName, "Extra")
-        XCTAssertEqual(Chapter(id: "a", mangaID: "m").displayName, "Capítulo")
+        XCTAssertEqual(Chapter(id: "a", mangaID: "m").displayName, "Chapter")
     }
 
     func testMangaIsCodable() throws {

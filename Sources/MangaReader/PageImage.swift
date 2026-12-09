@@ -3,10 +3,10 @@ import SwiftUI
 import UIKit
 import MangaCore
 
-/// Muestra una página del lector, venga de internet o de un archivo descargado.
+/// Shows a reader page, from the internet or from a downloaded file.
 struct PageImage: View {
     let url: URL
-    /// Cabeceras que exige la fuente para servir la imagen (casi siempre vacío).
+    /// Headers the source requires to serve the image (almost always empty).
     var headers: [String: String] = [:]
 
     @State private var localImage: UIImage?
@@ -17,8 +17,8 @@ struct PageImage: View {
             localContent
                 .task(id: url) { await loadLocal() }
         } else {
-            // Siempre con HeaderImage (aunque la fuente no pida cabeceras): reintenta si el servidor
-            // limita las peticiones, en vez de dejar la página en error.
+            // Always through HeaderImage (even if the source needs no headers): it retries when the server
+            // rate-limits, instead of leaving the page in error.
             HeaderImage(url: url, headers: headers) { phase in
                 switch phase {
                 case .loaded(let image):
@@ -48,7 +48,7 @@ struct PageImage: View {
     private var errorView: some View {
         VStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle")
-            Text("No se pudo cargar la página")
+            Text(L("The page couldn't be loaded"))
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, minHeight: 200)

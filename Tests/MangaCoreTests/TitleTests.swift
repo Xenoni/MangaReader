@@ -19,14 +19,24 @@ final class TitleTests: XCTestCase {
     func testEachLanguagePicksItsTitle() {
         XCTAssertEqual(frieren.displayTitle(.english), "Frieren: Beyond Journey's End")
         XCTAssertEqual(frieren.displayTitle(.spanish), "Frieren y el viaje al más allá")
-        XCTAssertEqual(frieren.displayTitle(.auto), "Frieren y el viaje al más allá")
         XCTAssertEqual(frieren.displayTitle(.romaji), "Sousou no Frieren")
+    }
+
+    func testAutomaticFollowsTheDeviceLanguage() {
+        XCTAssertEqual(frieren.displayTitle(.auto, systemLanguages: ["en-US"]), "Frieren: Beyond Journey's End")
+        XCTAssertEqual(frieren.displayTitle(.auto, systemLanguages: ["es-CO", "en-US"]), "Frieren y el viaje al más allá")
+        XCTAssertEqual(frieren.displayTitle(.auto, systemLanguages: ["en-US", "es-CO"]), "Frieren: Beyond Journey's End")
+        // A language with no title of its own falls back to English.
+        XCTAssertEqual(frieren.displayTitle(.auto, systemLanguages: ["fr-FR"]), "Frieren: Beyond Journey's End")
+        // Spanish device: Spain's title before the Latin American one, as before.
+        let both = Manga(id: "m", sourceID: "mangadex", title: "T", altTitles: ["es-la": "LA", "es": "ES"])
+        XCTAssertEqual(both.displayTitle(.auto, systemLanguages: ["es-MX"]), "ES")
     }
 
     func testMissingLanguageFallsBackToTheNextOneAndThenToTheMainTitle() {
         let onlyEnglish = Manga(id: "m", sourceID: "mangadex", title: "Romaji", altTitles: ["en": "English"])
-        XCTAssertEqual(onlyEnglish.displayTitle(.auto), "English")      // sin español, usa inglés
-        XCTAssertEqual(onlyEnglish.displayTitle(.spanish), "Romaji")    // spanish no cae a inglés
+        XCTAssertEqual(onlyEnglish.displayTitle(.auto, systemLanguages: ["es-CO"]), "English")   // no Spanish, uses English
+        XCTAssertEqual(onlyEnglish.displayTitle(.spanish), "Romaji")    // spanish doesn't fall back to English
 
         let none = Manga(id: "m", sourceID: "mangadex", title: "Romaji", altTitles: [:])
         XCTAssertEqual(none.displayTitle(.english), "Romaji")
@@ -52,7 +62,7 @@ final class TitleTests: XCTestCase {
           "title": { "en": "Sousou no Frieren" },
           "altTitles": [ { "es": "Frieren y el viaje al más allá" },
                          { "en": "Frieren: Beyond Journey's End" },
-                         { "en": "Otro alias" } ],
+                         { "en": "Another alias" } ],
           "description": {}, "status": "ongoing" }, "relationships": [] },
       { "id": "m2", "attributes": {
           "title": { "es": "Hola" }, "description": {}, "status": "ongoing" }, "relationships": [] }
@@ -67,7 +77,7 @@ final class TitleTests: XCTestCase {
         XCTAssertEqual(results[0].title, "Sousou no Frieren")
         XCTAssertEqual(results[0].altTitles?["en"], "Frieren: Beyond Journey's End")
         XCTAssertEqual(results[0].altTitles?["es"], "Frieren y el viaje al más allá")
-        // Sin altTitles en la respuesta: queda vacío (no nil), así no se vuelve a pedir.
+        // No altTitles in the response: it stays empty (not nil), so it isn't requested again.
         XCTAssertEqual(results[1].title, "Hola")
         XCTAssertEqual(results[1].altTitles, ["es": "Hola"])
     }
@@ -75,7 +85,7 @@ final class TitleTests: XCTestCase {
     func testMainTitleKeyDoesNotOverrideAnAlternativeInTheSameLanguage() async throws {
         let source = MangaDexSource(client: MockClient.returning(listWithAlts))
         let first = try await source.popular(page: 1).first
-        // La clave "en" del título principal es el romanizado; manda el alternativo.
+        // The main title's "en" key is the romanization; the alternative title wins.
         XCTAssertEqual(first?.altTitles?["en"], "Frieren: Beyond Journey's End")
     }
 
@@ -93,7 +103,7 @@ final class TitleTests: XCTestCase {
         let saved = [
             Manga(id: "m1", sourceID: "mangadex", title: "a"),
             Manga(id: "m2", sourceID: "mangadex", title: "b"),
-            Manga(id: "x", sourceID: "otra", title: "c"),   // de otra fuente: se ignora
+            Manga(id: "x", sourceID: "other", title: "c"),   // from another source: ignored
         ]
 
         let updated = try await source.details(for: saved)

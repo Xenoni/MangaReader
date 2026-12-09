@@ -1,11 +1,11 @@
 import Foundation
 
-/// Un campo que se lee de la respuesta de la API. Puede ser:
-///  - una ruta: `"attributes.title"`, `"data.0.name"`, `"relationships[type=cover_art].attributes.fileName"`
-///  - una plantilla: `"https://cdn.example.org/{id}/{cover}.jpg"` (cada `{...}` es una ruta)
-///  - varias opciones: `["attributes.title.es", "attributes.title.en"]` (se usa la primera que exista)
+/// A field read from the API's response. It can be:
+///  - a path: `"attributes.title"`, `"data.0.name"`, `"relationships[type=cover_art].attributes.fileName"`
+///  - a template: `"https://cdn.example.org/{id}/{cover}.jpg"` (each `{...}` is a path)
+///  - several options: `["attributes.title.es", "attributes.title.en"]` (the first that exists is used)
 ///
-/// Dentro de una ruta, `.` es el elemento actual y `$.` es la respuesta completa.
+/// Inside a path, `.` is the current element and `$.` is the whole response.
 public struct FieldSpec: Codable, Equatable, Sendable, ExpressibleByStringLiteral {
     public var options: [String]
 
@@ -36,17 +36,17 @@ public struct FieldSpec: Codable, Equatable, Sendable, ExpressibleByStringLitera
     }
 }
 
-/// Cómo pedir y leer una lista de mangas (populares o resultados de búsqueda).
+/// How to request and read a list of mangas (popular, or search results).
 public struct ListEndpoint: Codable, Equatable, Sendable {
-    /// Dirección relativa a `baseURL` (o absoluta con https). Variables: `{page}`, `{offset}`, `{query}`.
+    /// Address relative to `baseURL` (or absolute, with https). Variables: `{page}`, `{offset}`, `{query}`.
     public var url: String
-    /// Dirección para la primera página, si es distinta de las demás (por ejemplo `/manga` y `/manga/page/{page}`).
+    /// Address of the first page, if it differs from the rest (for example `/manga` and `/manga/page/{page}`).
     public var firstURL: String?
-    /// Solo HTML: expresión regular que recorta el texto de la página antes de leerla con selectores
-    /// (se usa su primer grupo, o toda la coincidencia si no tiene). Acelera mucho las páginas pesadas.
+    /// HTML only: regular expression that cuts the page's text before it is read with selectors
+    /// (its first group is used, or the whole match if it has none). Speeds up heavy pages a lot.
     public var scope: String?
-    /// JSON: ruta a la lista dentro de la respuesta (vacío = la respuesta ya es la lista).
-    /// HTML: selector CSS de cada elemento de la lista.
+    /// JSON: path to the list inside the response (empty = the response is the list).
+    /// HTML: CSS selector of each list element.
     public var list: String?
     public var id: FieldSpec
     public var title: FieldSpec
@@ -55,34 +55,34 @@ public struct ListEndpoint: Codable, Equatable, Sendable {
     public var status: FieldSpec?
 }
 
-/// Plantilla para crear los capítulos 1…total sin pedirlos uno a uno.
+/// Template to create chapters 1…total without requesting them one by one.
 public struct ChapterGenerator: Codable, Equatable, Sendable {
-    /// Expresión regular que debe coincidir con TODO el id del manga; sus grupos se usan como `$1`, `$2`…
+    /// Regular expression that must match the WHOLE manga id; its groups are used as `$1`, `$2`…
     public var match: String
-    /// Id de cada capítulo: `{n}` es su número y `$1`, `$2`… son los grupos de `match`.
-    /// Por ejemplo `$1/ep-{n}/viewer?title_no=$2&episode_no={n}`.
+    /// Id of each chapter: `{n}` is its number and `$1`, `$2`… are the groups of `match`.
+    /// For example `$1/ep-{n}/viewer?title_no=$2&episode_no={n}`.
     public var id: String
 }
 
-/// Cómo pedir y leer los capítulos de un manga.
+/// How to request and read a manga's chapters.
 public struct ChapterEndpoint: Codable, Equatable, Sendable {
-    /// Variables: `{id}` (el manga; codificado para una dirección), `{idRaw}` (el mismo, sin codificar:
-    /// para ids que ya traen `?`, `&` o `=`) y `{page}` si `paged` es `true`. Si el id lleva barras
-    /// (`49/mi-serie`), `{idRaw.1}`, `{idRaw.2}`… son sus partes.
+    /// Variables: `{id}` (the manga, encoded for an address), `{idRaw}` (the same, not encoded:
+    /// for ids that already contain `?`, `&` or `=`) and `{page}` if `paged` is `true`. If the id has slashes
+    /// (`49/my-series`), `{idRaw.1}`, `{idRaw.2}`… are its parts.
     public var url: String
-    /// La web o la API reparte los capítulos en varias páginas. La app pide `{page}` = 1, 2, 3… hasta
-    /// que una página no trae capítulos nuevos (máximo 200 páginas). Requiere `{page}` en `url`.
+    /// The site or API splits chapters over several pages. The app requests `{page}` = 1, 2, 3… until
+    /// a page brings no new chapters (200 pages at most). Requires `{page}` in `url`.
     public var paged: Bool?
-    /// Solo JSON, junto con `paged`: campo de la primera respuesta con el número de páginas
-    /// (por ejemplo `meta.totalPages`). Así se piden justo las que hacen falta, sin adivinar.
+    /// JSON only, with `paged`: field of the first response holding the number of pages
+    /// (for example `meta.totalPages`), so exactly the needed pages are requested, without guessing.
     public var totalPages: FieldSpec?
-    /// Solo HTML: igual que `scope` de las listas de mangas, para la página de capítulos.
+    /// HTML only: like `scope` of manga lists, for the chapters page.
     public var scope: String?
-    /// Solo HTML, junto con `generate`: campo que da el número total de capítulos, leído en la primera
-    /// página (por ejemplo, el número del primer capítulo de una lista que va del más nuevo al más viejo).
+    /// HTML only, with `generate`: field giving the total number of chapters, read on the first
+    /// page (for example, the number of the first chapter of a list ordered newest first).
     public var count: FieldSpec?
-    /// Solo HTML: en vez de recorrer todas las páginas, la app crea los capítulos 1…total con esta plantilla.
-    /// Sirve cuando la web numera los capítulos seguidos y sus direcciones siguen un patrón.
+    /// HTML only: instead of walking every page, the app creates chapters 1…total with this template.
+    /// Useful when the site numbers chapters consecutively and their addresses follow a pattern.
     public var generate: ChapterGenerator?
     public var list: String?
     public var id: FieldSpec
@@ -91,59 +91,59 @@ public struct ChapterEndpoint: Codable, Equatable, Sendable {
     public var title: FieldSpec?
     public var language: FieldSpec?
     public var date: FieldSpec?
-    /// `iso8601` (por defecto), `unix` (segundos), `unixMillis`, o un patrón como `MMM-dd-yyyy`.
+    /// `iso8601` (default), `unix` (seconds), `unixMillis`, or a pattern like `MMM-dd-yyyy`.
     public var dateFormat: String?
-    /// Orden en que la API devuelve los capítulos: `asc` (por defecto, el más antiguo primero) o `desc`.
+    /// Order the API returns chapters in: `asc` (default, oldest first) or `desc`.
     public var order: String?
 }
 
-/// Cómo pedir y leer las páginas (imágenes) de un capítulo.
+/// How to request and read a chapter's pages (images).
 public struct PageEndpoint: Codable, Equatable, Sendable {
-    /// Variables: `{id}` (el capítulo) y `{mangaID}`; `{idRaw}` y `{mangaIDRaw}` son los mismos sin codificar.
+    /// Variables: `{id}` (the chapter) and `{mangaID}`; `{idRaw}` and `{mangaIDRaw}` are the same, not encoded.
     public var url: String
     public var list: String?
-    /// Cómo sacar la URL de cada imagen. Por defecto `"."` (JSON) o `"@src"` (HTML).
+    /// How to get each image's URL. Defaults to `"."` (JSON) or `"@src"` (HTML).
     public var page: FieldSpec?
-    /// Solo HTML: expresión regular que busca las direcciones de las imágenes dentro del texto de la
-    /// página (útil cuando vienen dentro de un script). Cada coincidencia es una página; si tiene un
-    /// grupo entre paréntesis, se usa ese grupo.
+    /// HTML only: regular expression that finds the image addresses inside the page's text
+    /// (useful when they are inside a script). Each match is a page; if it has a group in
+    /// parentheses, that group is used.
     public var regex: String?
-    /// Solo HTML: expresión regular que acota el texto donde se aplica `regex` (se usa su primer grupo).
+    /// HTML only: regular expression that narrows the text `regex` runs on (its first group is used).
     public var scope: String?
 }
 
-/// Descripción de una fuente en un archivo JSON, para importarla sin tocar el código.
+/// A source described in a JSON file, so it can be imported without touching the code.
 public struct SourceDefinition: Codable, Equatable, Sendable, Identifiable {
     public static let reservedIDs: Set<String> = ["mangadex"]
     public static let maxFileSize = 200_000
 
     public var isHTML: Bool { (type ?? "json").lowercased() == "html" }
 
-    /// Identificador único: minúsculas, números y guiones (2 a 40 caracteres).
+    /// Unique identifier: lowercase letters, digits and hyphens (2 to 40 characters).
     public var id: String
     public var name: String
     public var version: Int?
-    /// `json` (APIs que responden JSON, por defecto) o `html` (páginas web leídas con selectores CSS).
+    /// `json` (APIs that answer JSON, the default) or `html` (web pages read with CSS selectors).
     public var type: String?
-    /// Debe ser https. Las direcciones relativas se añaden a esta.
+    /// Must be https. Relative addresses are appended to it.
     public var baseURL: String
     public var headers: [String: String]?
-    /// Cabeceras que se mandan al pedir las imágenes (portadas y páginas). Muchos sitios solo
-    /// las sirven si llega un `Referer` suyo, por ejemplo `{ "Referer": "https://sitio.com/" }`.
+    /// Headers sent when requesting images (covers and pages). Many sites only serve them
+    /// with their own `Referer`, for example `{ "Referer": "https://site.example/" }`.
     public var imageHeaders: [String: String]?
-    /// Elementos por página, para calcular `{offset}`. Por defecto 20.
+    /// Items per page, to compute `{offset}`. Defaults to 20.
     public var pageSize: Int?
-    /// Número de la primera página. Por defecto 1.
+    /// Number of the first page. Defaults to 1.
     public var pageStart: Int?
     public var popular: ListEndpoint
-    /// Sin esto, la fuente no permite buscar.
+    /// Without this, the source can't search.
     public var search: ListEndpoint?
     public var chapters: ChapterEndpoint
     public var pages: PageEndpoint
 
-    // MARK: - Lectura y validación
+    // MARK: - Reading and validation
 
-    /// Lee y valida un archivo de definición. Lanza `SourceDefinitionError` con un mensaje claro.
+    /// Reads and validates a definition file. Throws `SourceDefinitionError` with a clear message.
     public static func decode(_ data: Data) throws -> SourceDefinition {
         guard data.count <= maxFileSize else { throw SourceDefinitionError.tooLarge }
         let definition: SourceDefinition
@@ -152,7 +152,7 @@ public struct SourceDefinition: Codable, Equatable, Sendable, Identifiable {
         } catch let error as DecodingError {
             throw SourceDefinitionError.invalidJSON(Self.describe(error))
         } catch {
-            throw SourceDefinitionError.invalidJSON("el archivo no es un JSON válido")
+            throw SourceDefinitionError.invalidJSON(L("the file isn't valid JSON"))
         }
         try definition.validate()
         return definition
@@ -186,37 +186,37 @@ public struct SourceDefinition: Codable, Equatable, Sendable, Identifiable {
 
         if chapters.paged == true {
             guard chapters.url.contains("{page}") else {
-                throw SourceDefinitionError.invalidValue("chapters.paged", "«chapters.url» debe llevar {page}")
+                throw SourceDefinitionError.invalidValue("chapters.paged", L("“chapters.url” must contain {page}"))
             }
         }
         if chapters.totalPages != nil {
             guard kind == "json" else {
-                throw SourceDefinitionError.invalidValue("chapters.totalPages", "solo se puede usar en fuentes «json»")
+                throw SourceDefinitionError.invalidValue("chapters.totalPages", L("can only be used in “json” sources"))
             }
             guard chapters.paged == true else {
-                throw SourceDefinitionError.invalidValue("chapters.totalPages", "necesita «chapters.paged»: true")
+                throw SourceDefinitionError.invalidValue("chapters.totalPages", L("needs “chapters.paged”: true"))
             }
         }
         if let generate = chapters.generate {
             guard kind == "html" else {
-                throw SourceDefinitionError.invalidValue("chapters.generate", "solo se puede usar en fuentes «html»")
+                throw SourceDefinitionError.invalidValue("chapters.generate", L("can only be used in “html” sources"))
             }
             guard chapters.count != nil else { throw SourceDefinitionError.missing("chapters.count") }
             guard generate.id.contains("{n}") else {
                 throw SourceDefinitionError.invalidValue("chapters.generate.id", "debe llevar {n}")
             }
             guard HTMLField.isValidPattern(generate.match) else {
-                throw SourceDefinitionError.invalidValue("chapters.generate.match", "no es una expresión regular válida")
+                throw SourceDefinitionError.invalidValue("chapters.generate.match", L("isn't a valid regular expression"))
             }
         }
         if let order = chapters.order, !["asc", "desc"].contains(order) {
-            throw SourceDefinitionError.invalidValue("chapters.order", "debe ser «asc» o «desc»")
+            throw SourceDefinitionError.invalidValue("chapters.order", L("must be “asc” or “desc”"))
         }
         if let format = chapters.dateFormat,
            !["iso8601", "unix", "unixMillis"].contains(format), !format.contains("yy") {
             throw SourceDefinitionError.invalidValue(
                 "chapters.dateFormat",
-                "debe ser «iso8601», «unix», «unixMillis» o un patrón con el año, como «MMM-dd-yyyy»"
+                L("must be “iso8601”, “unix”, “unixMillis” or a pattern with the year, like “MMM-dd-yyyy”")
             )
         }
         try Self.check(headers: headers, field: "headers")
@@ -225,12 +225,12 @@ public struct SourceDefinition: Codable, Equatable, Sendable, Identifiable {
             throw SourceDefinitionError.invalidValue("chapters.generate.match", HTMLField.unsafePatternReason)
         }
         if let size = pageSize, size < 1 {
-            throw SourceDefinitionError.invalidValue("pageSize", "debe ser 1 o más")
+            throw SourceDefinitionError.invalidValue("pageSize", L("must be 1 or more"))
         }
         if kind == "html" { try validateHTML() }
     }
 
-    /// Reglas extra para las fuentes de tipo `html`.
+    /// Extra rules for `html` sources.
     private func validateHTML() throws {
         func requireSelector(_ value: String?, _ field: String) throws {
             guard let value, !value.trimmingCharacters(in: .whitespaces).isEmpty else {
@@ -247,14 +247,14 @@ public struct SourceDefinition: Codable, Equatable, Sendable, Identifiable {
             ("popular.scope", popular.scope), ("search.scope", search?.scope), ("chapters.scope", chapters.scope),
         ] {
             if let pattern, !pattern.isEmpty, !HTMLField.isValidPattern(pattern) {
-                throw SourceDefinitionError.invalidValue(field, "no es una expresión regular válida")
+                throw SourceDefinitionError.invalidValue(field, L("isn't a valid regular expression"))
             }
             if let pattern, !pattern.isEmpty, !HTMLField.isSafePattern(pattern) {
                 throw SourceDefinitionError.invalidValue(field, HTMLField.unsafePatternReason)
             }
         }
 
-        // Cada campo puede llevar una expresión regular después de « => »; se revisan todas.
+        // Every field may carry a regular expression after " => "; all of them are checked.
         var specs: [(String, FieldSpec?)] = [
             ("popular.id", popular.id), ("popular.title", popular.title), ("popular.cover", popular.cover),
             ("popular.summary", popular.summary), ("popular.status", popular.status),
@@ -271,7 +271,7 @@ public struct SourceDefinition: Codable, Equatable, Sendable, Identifiable {
         for (field, spec) in specs {
             for option in spec?.options ?? [] {
                 if let pattern = HTMLField.parse(option).regex, !HTMLField.isValidPattern(pattern) {
-                    throw SourceDefinitionError.invalidValue(field, "la expresión regular «\(pattern)» no es válida")
+                    throw SourceDefinitionError.invalidValue(field, L("the regular expression “%@” isn't valid", pattern))
                 }
                 if let pattern = HTMLField.parse(option).regex, !HTMLField.isSafePattern(pattern) {
                     throw SourceDefinitionError.invalidValue(field, HTMLField.unsafePatternReason)
@@ -297,31 +297,31 @@ public struct SourceDefinition: Codable, Equatable, Sendable, Identifiable {
         }
     }
 
-    /// Máximo de cabeceras propias por grupo (`headers` o `imageHeaders`).
+    /// Maximum custom headers per group (`headers` or `imageHeaders`).
     static let maxHeaders = 10
 
-    /// Cabeceras que una fuente no puede fijar: las gestiona el sistema, o podrían colar datos
-    /// de sesión o de conexión ajenos a la fuente.
+    /// Headers a source can't set: the system manages them, or they could slip in session or
+    /// connection data that doesn't belong to the source.
     static let forbiddenHeaders: Set<String> = [
         "host", "cookie", "authorization", "proxy-authorization", "connection", "content-length",
         "transfer-encoding", "upgrade", "te", "keep-alive", "expect",
     ]
 
-    /// Nombres de cabecera según HTTP (token) y valores sin saltos de línea ni caracteres de control.
+    /// Header names per HTTP (token), and values without line breaks or control characters.
     private static func check(headers: [String: String]?, field: String) throws {
         guard let headers else { return }
         guard headers.count <= maxHeaders else {
-            throw SourceDefinitionError.invalidValue(field, "como máximo \(maxHeaders) cabeceras")
+            throw SourceDefinitionError.invalidValue(field, L("%ld headers at most", maxHeaders))
         }
         for (name, value) in headers {
             let validName = name.range(of: "^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$", options: .regularExpression) != nil
             let validValue = value.count <= 1_000
                 && !value.unicodeScalars.contains { $0.value < 0x20 && $0 != "\t" || $0.value == 0x7F }
             guard validName, validValue else {
-                throw SourceDefinitionError.invalidValue(field, "cabecera «\(name)» no válida")
+                throw SourceDefinitionError.invalidValue(field, L("header “%@” isn't valid", name))
             }
             guard !forbiddenHeaders.contains(name.lowercased()) else {
-                throw SourceDefinitionError.invalidValue(field, "la cabecera «\(name)» no se puede fijar")
+                throw SourceDefinitionError.invalidValue(field, L("the header “%@” can't be set", name))
             }
         }
     }
@@ -339,13 +339,13 @@ public struct SourceDefinition: Codable, Equatable, Sendable, Identifiable {
         switch error {
         case .keyNotFound(let key, let context):
             let parent = path(context)
-            return "falta el campo «\(parent.isEmpty ? key.stringValue : parent + "." + key.stringValue)»"
+            return L("the field “%@” is missing", parent.isEmpty ? key.stringValue : parent + "." + key.stringValue)
         case .typeMismatch(_, let context), .valueNotFound(_, let context):
-            return "el campo «\(path(context))» tiene un tipo incorrecto"
+            return L("the field “%@” has the wrong type", path(context))
         case .dataCorrupted:
-            return "el archivo no es un JSON válido"
+            return L("the file isn't valid JSON")
         @unknown default:
-            return "el archivo no se pudo leer"
+            return L("the file couldn't be read")
         }
     }
 }
@@ -365,25 +365,25 @@ public enum SourceDefinitionError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .invalidJSON(let detail):
-            return "Archivo de fuente no válido: \(detail)."
+            return L("Invalid source file: %@.", detail)
         case .tooLarge:
-            return "El archivo es demasiado grande para ser una fuente."
+            return L("The file is too large to be a source.")
         case .invalidID(let id):
-            return "El «id» «\(id)» no es válido: usa minúsculas, números y guiones (2 a 40 caracteres)."
+            return L("The “id” “%@” isn't valid: use lowercase letters, digits and hyphens (2 to 40 characters).", id)
         case .reservedID(let id):
-            return "El «id» «\(id)» está reservado para una fuente que ya viene en la app."
+            return L("The “id” “%@” is reserved for a source included in the app.", id)
         case .emptyName:
-            return "La fuente necesita un «name»."
+            return L("The source needs a “name”.")
         case .unsupportedType(let type):
-            return "El tipo de fuente «\(type)» no está soportado (solo «json» y «html»)."
+            return L("The source type “%@” isn't supported (only “json” and “html”).", type)
         case .insecureURL(let field):
-            return "La dirección de «\(field)» debe empezar por https://."
+            return L("The address in “%@” must start with https://.", field)
         case .missing(let field):
-            return "Falta el campo «\(field)»."
+            return L("The field “%@” is missing.", field)
         case .invalidValue(let field, let reason):
-            return "El campo «\(field)» no es válido: \(reason)."
+            return L("The field “%1$@” isn't valid: %2$@.", field, reason)
         case .cannotSave(let detail):
-            return "No se pudo guardar la fuente: \(detail)."
+            return L("The source couldn't be saved: %@.", detail)
         }
     }
 }

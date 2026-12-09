@@ -1,7 +1,7 @@
 import Foundation
 
-/// Licencias que la app muestra en Ajustes › Acerca de. Deben coincidir con `LICENSE` y
-/// `THIRD_PARTY_NOTICES.md` (un test lo comprueba).
+/// Licenses the app shows in Settings › About. They must match `LICENSE` and
+/// `THIRD_PARTY_NOTICES.md` (a test checks it).
 public enum Licenses {
     public struct Entry: Identifiable, Sendable {
         public let name: String

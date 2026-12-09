@@ -10,9 +10,9 @@ struct LibraryView: View {
             Group {
                 if app.libraryEntries.isEmpty {
                     ContentUnavailableView(
-                        "Tu biblioteca está vacía",
+                        L("Your library is empty"),
                         systemImage: "books.vertical",
-                        description: Text("Pulsa la lupa para buscar un manga y toca el corazón para guardarlo.")
+                        description: Text(L("Tap the magnifying glass to find a manga, and the heart to save it."))
                     )
                 } else {
                     ScrollView {
@@ -21,13 +21,13 @@ struct LibraryView: View {
                     }
                 }
             }
-            .navigationTitle("Biblioteca")
+            .navigationTitle(L("Library"))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         app.openSearch()
                     } label: {
-                        Label("Buscar", systemImage: "magnifyingglass")
+                        Label(L("Browse"), systemImage: "magnifyingglass")
                     }
                 }
             }

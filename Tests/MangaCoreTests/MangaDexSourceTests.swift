@@ -9,7 +9,7 @@ final class MangaDexSourceTests: XCTestCase {
 
         XCTAssertEqual(results.count, 2)
 
-        // Sin título en inglés: usa el primer título disponible.
+        // No English title: uses the first available title.
         XCTAssertEqual(results[0].id, "m1")
         XCTAssertEqual(results[0].title, "Hoshi no Ko")
         XCTAssertEqual(results[0].summary, "A story.")
@@ -18,7 +18,7 @@ final class MangaDexSourceTests: XCTestCase {
             "https://uploads.mangadex.org/covers/m1/cover1.jpg.512.jpg"
         )
 
-        // `description: []` (vacío) no debe romper el parser.
+        // `description: []` (empty) mustn't break the parser.
         XCTAssertEqual(results[1].title, "Second")
         XCTAssertNil(results[1].summary)
         XCTAssertNil(results[1].coverURL)
@@ -30,7 +30,7 @@ final class MangaDexSourceTests: XCTestCase {
 
         let chapters = try await source.chapters(for: manga)
 
-        // El capítulo con externalUrl se descarta.
+        // The chapter with an externalUrl is dropped.
         XCTAssertEqual(chapters.map(\.id), ["ch1", "ch2"])
         XCTAssertEqual(chapters[0].number, 1)
         XCTAssertEqual(chapters[1].number, 1.5)
@@ -57,7 +57,7 @@ final class MangaDexSourceTests: XCTestCase {
 
         let languages = try await source.availableLanguages(for: manga)
 
-        // es-la y en primero; el resto por nombre (Português, Русский); el null se ignora.
+        // es-la and en first; the rest by name (Português, Русский); the null is ignored.
         XCTAssertEqual(languages, ["es-la", "en", "pt-br", "ru"])
     }
 
@@ -117,17 +117,17 @@ final class MangaDexSourceTests: XCTestCase {
         let source = MangaDexSource(client: MockClient.returning("{}", status: 500))
         do {
             _ = try await source.popular(page: 1)
-            XCTFail("Debía lanzar error")
+            XCTFail("Should have thrown")
         } catch {
             XCTAssertEqual(error as? SourceError, .badStatus(500))
         }
     }
 
     func testInvalidJSONThrowsDecodingError() async {
-        let source = MangaDexSource(client: MockClient.returning("no es json"))
+        let source = MangaDexSource(client: MockClient.returning("not json"))
         do {
             _ = try await source.popular(page: 1)
-            XCTFail("Debía lanzar error")
+            XCTFail("Should have thrown")
         } catch let error as SourceError {
             if case .decoding = error { return }
             XCTFail("Error inesperado: \(error)")

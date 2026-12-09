@@ -1,16 +1,17 @@
 #if canImport(SwiftUI)
 import UIKit
 import UserNotifications
+import MangaCore
 
-/// Avisos locales de las descargas: número en el icono de la app y notificación al terminar.
-/// No necesita servidor ni cuenta de pago; solo el permiso de notificaciones.
+/// Local download alerts: the number on the app icon, and a notification when done.
+/// Needs no server or paid account; only the notifications permission.
 @MainActor
 final class DownloadNotifier {
     static let shared = DownloadNotifier()
 
     private let center = UNUserNotificationCenter.current()
 
-    /// Pide permiso la primera vez que se descarga algo (iOS solo pregunta una vez).
+    /// Asks for permission the first time something downloads (iOS only asks once).
     func requestAuthorizationIfNeeded() {
         Task {
             let settings = await center.notificationSettings()
@@ -19,21 +20,21 @@ final class DownloadNotifier {
         }
     }
 
-    /// Número rojo en el icono: capítulos que faltan por descargar.
+    /// Red number on the icon: chapters left to download.
     func setBadge(_ count: Int) {
         Task {
             try? await center.setBadgeCount(max(0, count))
         }
     }
 
-    /// Termina la tanda: quita el número del icono y, si la app no está en pantalla,
-    /// avisa con una notificación.
+    /// Ends the batch: clears the icon number and, if the app isn't on screen,
+    /// posts a notification.
     func batchFinished(summary: String?) {
         setBadge(0)
         guard let summary, UIApplication.shared.applicationState != .active else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "Descargas terminadas"
+        content.title = L("Downloads finished")
         content.body = summary
         content.sound = .default
         let request = UNNotificationRequest(

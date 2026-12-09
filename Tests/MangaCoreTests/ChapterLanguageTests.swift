@@ -26,7 +26,7 @@ final class ChapterLanguageTests: XCTestCase {
         let preferred = ["es-la", "es", "en"]
         XCTAssertEqual(ChapterLanguage.defaultChoice(available: ["ru", "en", "es"], preferred: preferred), "es")
         XCTAssertEqual(ChapterLanguage.defaultChoice(available: ["ru", "en"], preferred: preferred), "en")
-        // Solo existe en un idioma que no está entre los preferidos: se usa ese, no se queda vacío.
+        // Only exists in a language that isn't preferred: that one is used rather than nothing.
         XCTAssertEqual(ChapterLanguage.defaultChoice(available: ["ru", "fr"], preferred: preferred), "ru")
         XCTAssertNil(ChapterLanguage.defaultChoice(available: [], preferred: preferred))
     }

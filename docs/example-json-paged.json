@@ -1,9 +1,9 @@
 {
-  "id": "ejemplo-json-paginado",
-  "name": "Ejemplo JSON paginado (Español)",
+  "id": "example-json-paged",
+  "name": "Paged JSON example (Spanish)",
   "version": 1,
   "type": "json",
-  "baseURL": "https://api.paginada.example.org",
+  "baseURL": "https://api.paged.example.org",
   "popular": {
     "url": "/api/v1/manhuas/search?page={page}&perPage=24&sort=popular",
     "list": "data",

@@ -2,7 +2,7 @@ import XCTest
 import Foundation
 @testable import MangaCore
 
-/// El aviso de licencias de la app no debe separarse de los archivos del repositorio.
+/// The app's license notice must not drift from the repository's files.
 final class LicensesTests: XCTestCase {
     private func file(_ name: String) throws -> String {
         let root = URL(fileURLWithPath: #filePath)

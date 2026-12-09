@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 import MangaCore
 
-/// Portada de un manga. Usa el archivo guardado en el iPhone si existe (funciona sin
-/// conexión); si no, la carga de internet como antes.
+/// A manga's cover. Uses the file saved on the iPhone if there is one (works offline);
+/// otherwise loads it from the internet.
 struct CoverImage: View {
     @EnvironmentObject private var app: AppModel
     let manga: Manga
@@ -18,8 +18,8 @@ struct CoverImage: View {
                     .resizable()
                     .scaledToFill()
             } else {
-                // Siempre con HeaderImage (aunque la fuente no pida cabeceras): reintenta si el servidor
-                // limita las peticiones y recuerda las imágenes ya bajadas.
+                // Always through HeaderImage (even if the source needs no headers): it retries when the server
+                // rate-limits, and remembers images already downloaded.
                 HeaderImage(url: manga.coverURL, headers: app.imageHeaders(for: manga), target: ImageLimits.cover) { phase in
                     switch phase {
                     case .loaded(let image):
@@ -32,7 +32,7 @@ struct CoverImage: View {
                 }
             }
         }
-        // Se vuelve a comprobar cuando cambia el manga o se guarda una portada nueva.
+        // Checked again when the manga changes or a new cover is saved.
         .task(id: "\(manga.sourceID)/\(manga.id)/\(app.coverVersion)") {
             await loadLocal()
         }

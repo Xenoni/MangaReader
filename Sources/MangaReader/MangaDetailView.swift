@@ -7,22 +7,22 @@ struct MangaDetailView: View {
     let manga: Manga
 
     @State private var chapters: [Chapter] = []
-    /// Idiomas en los que la fuente tiene este manga (vacío si no distingue idiomas).
+    /// Languages the source has this manga in (empty if the source doesn't distinguish languages).
     @State private var languages: [String] = []
-    /// Idioma de capítulos que se está mostrando.
+    /// Chapter language currently shown.
     @State private var language: String?
     @State private var isLoading = true
     @State private var errorMessage: String?
-    /// true cuando no hay red y solo se muestran los capítulos descargados.
+    /// true when there's no network and only downloaded chapters are shown.
     @State private var offlineOnly = false
     @State private var newestFirst = true
     @State private var reading: Chapter?
-    /// Modo selección: marcas varios capítulos y los descargas de una vez.
+    /// Selection mode: mark several chapters and download them at once.
     @State private var selecting = false
     @State private var selection: Set<String> = []
     @State private var confirmDownloadAll = false
 
-    /// Capítulos que ya están guardados o en cola: no se vuelven a pedir.
+    /// Chapters already saved or queued: they aren't requested again.
     private var unavailableIDs: Set<String> {
         app.downloadedIDs.union(app.downloading.keys)
     }
@@ -49,10 +49,10 @@ struct MangaDetailView: View {
                 languageRow
                 chapterRows
             } header: {
-                Text("Capítulos (\(chapters.count))")
+                Text(L("Chapters (%ld)", chapters.count))
             } footer: {
                 if offlineOnly {
-                    Text("Sin conexión: solo se muestran los capítulos descargados.")
+                    Text(L("Offline: only downloaded chapters are shown."))
                 }
             }
         }
@@ -61,15 +61,15 @@ struct MangaDetailView: View {
         .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
         .toolbar { toolbarContent }
         .confirmationDialog(
-            "¿Descargar \(allPending.count) capítulos?",
+            L("Download %ld chapters?", allPending.count),
             isPresented: $confirmDownloadAll,
             titleVisibility: .visible
         ) {
-            Button("Descargar \(allPending.count)") {
+            Button(L("Download %ld", allPending.count)) {
                 app.enqueueDownloads(allPending, of: manga)
             }
         } message: {
-            Text("Ocupan espacio en el iPhone y se bajan de dos en dos.")
+            Text(L("They take up space on the iPhone and download two at a time."))
         }
         .task { await load() }
         .fullScreenCover(item: $reading) { chapter in
@@ -78,20 +78,20 @@ struct MangaDetailView: View {
         }
     }
 
-    // MARK: - Barra de herramientas
+    // MARK: - Toolbar
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         if selecting {
             ToolbarItem(placement: .primaryAction) {
-                Button("Cancelar") { endSelecting() }
+                Button(L("Cancel")) { endSelecting() }
             }
             ToolbarItemGroup(placement: .bottomBar) {
                 Menu {
-                    Button("Todos los pendientes") {
+                    Button(L("All pending")) {
                         selection = Set(allPending.map(\.id))
                     }
-                    Button("Solo sin leer") {
+                    Button(L("Unread only")) {
                         let unread = DownloadPlanner.pending(
                             in: chapters,
                             excluding: unavailableIDs,
@@ -100,20 +100,20 @@ struct MangaDetailView: View {
                         )
                         selection = Set(unread.map(\.id))
                     }
-                    Button("Ninguno") { selection = [] }
+                    Button(L("None")) { selection = [] }
                 } label: {
-                    Label("Seleccionar", systemImage: "checklist")
+                    Label(L("Select"), systemImage: "checklist")
                 }
                 Spacer()
-                Button("Descargar (\(selectedToDownload.count))") {
+                Button(L("Download (%ld)", selectedToDownload.count)) {
                     app.enqueueDownloads(selectedToDownload, of: manga)
                     endSelecting()
                 }
                 .disabled(selectedToDownload.isEmpty)
             }
         }
-        // Dos `if` seguidos (en vez de if/else): el generador de barras de herramientas
-        // admite `if` pero no siempre `else`.
+        // Two `if`s in a row (instead of if/else): the toolbar builder
+        // accepts `if` but not always `else`.
         if !selecting {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -127,31 +127,31 @@ struct MangaDetailView: View {
                     newestFirst.toggle()
                 } label: {
                     Label(
-                        newestFirst ? "Más antiguos primero" : "Más nuevos primero",
+                        newestFirst ? L("Oldest first") : L("Newest first"),
                         systemImage: "arrow.up.arrow.down"
                     )
                 }
             }
-            // Botón propio (junto al corazón) en vez de ir escondido en los tres puntos.
+            // Its own button (next to the heart) instead of hidden behind the three dots.
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button {
                         selection = []
                         selecting = true
                     } label: {
-                        Label("Elegir capítulos…", systemImage: "checklist")
+                        Label(L("Choose chapters…"), systemImage: "checklist")
                     }
                     Button {
                         confirmDownloadAll = true
                     } label: {
-                        Label("Descargar todos los pendientes", systemImage: "arrow.down.circle")
+                        Label(L("Download all pending"), systemImage: "arrow.down.circle")
                     }
                     Divider()
-                    Button("Descargar los próximos 5 sin leer") { downloadUnread(5) }
-                    Button("Descargar los próximos 10 sin leer") { downloadUnread(10) }
-                    Button("Descargar los próximos 25 sin leer") { downloadUnread(25) }
+                    Button(L("Download the next %ld unread", 5)) { downloadUnread(5) }
+                    Button(L("Download the next %ld unread", 10)) { downloadUnread(10) }
+                    Button(L("Download the next %ld unread", 25)) { downloadUnread(25) }
                 } label: {
-                    Label("Descargar", systemImage: "arrow.down.circle")
+                    Label(L("Download"), systemImage: "arrow.down.circle")
                 }
                 .disabled(offlineOnly || chapters.isEmpty)
             }
@@ -163,13 +163,13 @@ struct MangaDetailView: View {
         selection = []
     }
 
-    // MARK: - Capítulos
+    // MARK: - Chapters
 
-    /// Idioma de los capítulos: se elige aquí, en cada manga, entre los que tiene la fuente.
+    /// Chapter language: chosen here, per manga, among the ones the source has.
     @ViewBuilder
     private var languageRow: some View {
         if languages.count > 1 {
-            Picker("Idioma", selection: Binding(
+            Picker(L("Language"), selection: Binding(
                 get: { language ?? languages[0] },
                 set: { changeLanguage($0) }
             )) {
@@ -179,7 +179,7 @@ struct MangaDetailView: View {
             }
             .disabled(selecting)
         } else if let only = languages.first {
-            LabeledContent("Idioma", value: ChapterLanguage.name(for: only))
+            LabeledContent(L("Language"), value: ChapterLanguage.name(for: only))
         }
     }
 
@@ -191,10 +191,10 @@ struct MangaDetailView: View {
         } else if let errorMessage {
             VStack(alignment: .leading, spacing: 8) {
                 Text(errorMessage).font(.footnote).foregroundStyle(.secondary)
-                Button("Reintentar") { Task { await load() } }
+                Button(L("Retry")) { Task { await load() } }
             }
         } else if chapters.isEmpty {
-            Text("No hay capítulos disponibles.")
+            Text(L("No chapters available."))
                 .foregroundStyle(.secondary)
         } else {
             let readIDs = app.readChapterIDs(for: manga)
@@ -217,7 +217,7 @@ struct MangaDetailView: View {
             }
         }
         if selecting {
-            // En modo selección el toque marca la fila, no abre el lector.
+            // In selection mode a tap marks the row; it doesn't open the reader.
             content
         } else {
             Button {
@@ -238,7 +238,7 @@ struct MangaDetailView: View {
                         )
                         app.enqueueDownloads(batch, of: manga)
                     } label: {
-                        Label("Desde aquí", systemImage: "arrow.down.to.line")
+                        Label(L("From here"), systemImage: "arrow.down.to.line")
                     }
                     .tint(.indigo)
                 }
@@ -246,7 +246,7 @@ struct MangaDetailView: View {
         }
     }
 
-    /// Icono de estado: anillo de progreso mientras baja, flecha cuando ya está guardado.
+    /// Status icon: a progress ring while downloading, an arrow once saved.
     @ViewBuilder
     private func downloadIndicator(for chapter: Chapter) -> some View {
         if let progress = app.downloading[chapter.id] {
@@ -259,33 +259,33 @@ struct MangaDetailView: View {
         }
     }
 
-    /// Acción al deslizar el capítulo: descargar, cancelar o borrar según su estado.
+    /// Swipe action on a chapter: download, cancel or delete depending on its state.
     @ViewBuilder
     private func downloadAction(for chapter: Chapter) -> some View {
         if app.downloading[chapter.id] != nil {
             Button {
                 app.cancelDownload(chapter.id)
             } label: {
-                Label("Cancelar", systemImage: "xmark.circle")
+                Label(L("Cancel"), systemImage: "xmark.circle")
             }
             .tint(.orange)
         } else if app.isDownloaded(chapter) {
             Button(role: .destructive) {
                 Task { await app.deleteDownload(chapter, of: manga) }
             } label: {
-                Label("Borrar", systemImage: "trash")
+                Label(L("Delete"), systemImage: "trash")
             }
         } else {
             Button {
                 app.enqueueDownload(chapter, of: manga)
             } label: {
-                Label("Descargar", systemImage: "arrow.down.circle")
+                Label(L("Download"), systemImage: "arrow.down.circle")
             }
             .tint(.blue)
         }
     }
 
-    /// Encola los próximos capítulos que no has leído ni descargado, en orden de lectura.
+    /// Queues the next chapters you haven't read or downloaded, in reading order.
     private func downloadUnread(_ count: Int) {
         let pending = DownloadPlanner.pending(
             in: chapters,
@@ -297,7 +297,7 @@ struct MangaDetailView: View {
         app.enqueueDownloads(pending, of: manga)
     }
 
-    // MARK: - Cabecera
+    // MARK: - Header
 
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -324,9 +324,9 @@ struct MangaDetailView: View {
         }
     }
 
-    // MARK: - Datos
+    // MARK: - Data
 
-    /// Pide los idiomas del manga y luego los capítulos del idioma elegido.
+    /// Fetches the manga's languages and then the chapters in the chosen language.
     private func load() async {
         isLoading = true
         errorMessage = nil
@@ -335,14 +335,14 @@ struct MangaDetailView: View {
             languages = available
             language = initialLanguage(among: available)
         } catch {
-            // Sin lista de idiomas: se intenta igual con los capítulos (y su plan B sin conexión).
+            // No language list: try the chapters anyway (and their offline fallback).
             languages = []
             language = nil
         }
         await loadChapters()
     }
 
-    /// El que elegiste para este manga; si no has elegido, el del iPhone, luego inglés, luego el primero.
+    /// The one you chose for this manga; otherwise the iPhone's, then English, then the first.
     private func initialLanguage(among available: [String]) -> String? {
         if let saved = app.chapterLanguage(for: manga), available.contains(saved) {
             return saved
@@ -364,13 +364,13 @@ struct MangaDetailView: View {
         let requested = language
         do {
             let loaded = try await app.source(for: manga).chapters(for: manga, language: requested)
-            // Si mientras tanto elegiste otro idioma, esta respuesta ya no vale.
+            // If you picked another language meanwhile, this response is stale.
             guard requested == language else { return }
             chapters = loaded
             offlineOnly = false
         } catch {
             if !(error is CancellationError), requested == language {
-                // Sin red: si hay capítulos descargados, se pueden leer igualmente.
+                // No network: downloaded chapters can still be read.
                 let local = await app.downloadedChapters(for: manga)
                 if local.isEmpty {
                     errorMessage = error.localizedDescription

@@ -2,7 +2,7 @@ import XCTest
 @testable import MangaCore
 
 final class DownloadPlannerTests: XCTestCase {
-    /// Capítulos 1...6 en orden de lectura; el ID es "c1"..."c6".
+    /// Chapters 1...6 in reading order; the ID is "c1"..."c6".
     private let chapters = (1...6).map { Chapter(id: "c\($0)", mangaID: "m1", number: Double($0)) }
 
     private func ids(_ list: [Chapter]) -> [String] { list.map(\.id) }
@@ -51,9 +51,9 @@ final class DownloadPlannerTests: XCTestCase {
     func testBatchFractionCombinesFinishedAndInFlight() {
         var batch = DownloadBatch()
         batch.add(); batch.add(); batch.add(); batch.add()
-        batch.complete()   // 1 de 4 terminado
+        batch.complete()   // 1 of 4 finished
 
-        // Uno al 50 %, dos en cola: (1 + 0.5) / 4
+        // One at 50 %, two queued: (1 + 0.5) / 4
         XCTAssertEqual(batch.fraction(inFlight: [0.5, 0, 0]), 0.375, accuracy: 0.0001)
         XCTAssertEqual(batch.remaining, 3)
         XCTAssertFalse(batch.isFinished)
@@ -76,7 +76,7 @@ final class DownloadPlannerTests: XCTestCase {
         var batch = DownloadBatch()
         batch.add()
         batch.complete()
-        batch.add()   // se encola otro mientras la tanda sigue viva
+        batch.add()   // another is queued while the batch is still alive
         XCTAssertEqual(batch.total, 2)
         XCTAssertEqual(batch.fraction(inFlight: [0]), 0.5, accuracy: 0.0001)
     }
@@ -88,21 +88,21 @@ final class DownloadPlannerTests: XCTestCase {
 
         var one = DownloadBatch()
         one.add(); one.complete()
-        XCTAssertEqual(one.summary, "Se descargó 1 capítulo")
+        XCTAssertEqual(one.summary, "1 chapter downloaded")
 
         var many = DownloadBatch()
         for _ in 0..<3 { many.add(); many.complete() }
-        XCTAssertEqual(many.summary, "Se descargaron 3 capítulos")
+        XCTAssertEqual(many.summary, "3 chapters downloaded")
 
         var failedOnly = DownloadBatch()
         failedOnly.add(); failedOnly.add()
         failedOnly.complete(.failed); failedOnly.complete(.failed)
-        XCTAssertEqual(failedOnly.summary, "No se pudo descargar 2 capítulos")
+        XCTAssertEqual(failedOnly.summary, "Couldn't download 2 chapters")
 
         var mixed = DownloadBatch()
         for _ in 0..<3 { mixed.add() }
         mixed.complete(); mixed.complete(); mixed.complete(.failed)
-        XCTAssertEqual(mixed.summary, "Se descargaron 2 capítulos y 1 falló")
+        XCTAssertEqual(mixed.summary, "Downloaded: 2 · failed: 1")
     }
 
     func testResetClearsCounters() {

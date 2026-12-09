@@ -1,12 +1,12 @@
-# Solo para GitHub Actions: XcodeGen genera un .xcodeproj temporal en el runner de macOS.
-# Con xtool en tu PC Linux este archivo NO se usa.
+# GitHub Actions only: XcodeGen generates a temporary .xcodeproj on the macOS runner.
+# With xtool on your Linux PC this file is NOT used.
 name: MangaReader
 options:
   deploymentTarget:
     iOS: "17.0"
-# Scheme con nombre propio. El paquete (Package.swift) también tiene un producto
-# llamado "MangaReader" (lo exige xtool) y con el mismo nombre xcodebuild podía archivar
-# la librería en vez de la app.
+# A scheme with its own name. The package (Package.swift) also has a product
+# called "MangaReader" (xtool requires it), and with the same name xcodebuild could archive
+# the library instead of the app.
 schemes:
   MangaReaderApp:
     build:
@@ -25,7 +25,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources/MangaReader
-      # Icono: el mismo PNG que usa xtool (iconPath), copiado a la raíz de la app como AppIcon.png.
+      # Icon: the same PNG xtool uses (iconPath), copied to the root of the app as AppIcon.png.
       - path: Resources/AppIcon.png
         buildPhase: resources
     dependencies:
@@ -34,15 +34,20 @@ targets:
     info:
       path: build-info/Info.plist
       properties:
-        # Mismo Info.plist que genera xtool (xtool.yml + MangaReader-Info.plist); un test los compara.
+        # Same Info.plist that xtool generates (xtool.yml + MangaReader-Info.plist); a test compares them.
         CFBundleDisplayName: MangaReader
         CFBundleIconFile: AppIcon
-        # Descargas en segundo plano (iOS 26): <bundleID>.download, igual que en MangaReader-Info.plist.
+        # Background downloads (iOS 26): <bundleID>.download, the same as in MangaReader-Info.plist.
         BGTaskSchedulerPermittedIdentifiers:
           - com.xenon.MangaReader.download
-        # El CI pone la versión de la etiqueta (vX.Y.Z) y el número de ejecución.
+        # CI sets the tag version (vX.Y.Z) and the run number.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Interface languages: English (base) and Spanish, as in MangaReader-Info.plist.
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - es
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -53,7 +58,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        # Debe coincidir con bundleID de xtool.yml.
+        # Must match xtool.yml's bundleID.
         PRODUCT_BUNDLE_IDENTIFIER: com.xenon.MangaReader
         SWIFT_VERSION: "5.0"
         MARKETING_VERSION: "0.0.0"

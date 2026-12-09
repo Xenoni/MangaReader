@@ -1,56 +1,57 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import UIKit
+import MangaCore
 #if canImport(BackgroundTasks)
 import BackgroundTasks
 #endif
 
-/// Mantiene vivas las descargas cuando minimizas la app.
+/// Keeps downloads alive when you leave the app.
 ///
-/// - **iOS 26 o superior:** pide al sistema una *tarea continuada*
-///   (`BGContinuedProcessingTask`). El propio iOS muestra su barra de progreso y deja
-///   que la app siga trabajando en segundo plano. Hay que pedirla desde una acción
-///   tuya en primer plano (por eso se llama al pulsar «Descargar»).
-/// - **Respaldo:** si eso no está disponible o el sistema lo rechaza, se usa el tiempo
-///   extra que iOS da al minimizar la app (unos 30 segundos).
+/// - **iOS 26 or later:** asks the system for a *continued processing task*
+///   (`BGContinuedProcessingTask`). iOS shows its own progress bar and lets the app keep
+///   working in the background. It must be requested from a foreground action of yours
+///   (that's why it's called when you tap "Download").
+/// - **Fallback:** if that isn't available or the system refuses, the extra time iOS gives
+///   when the app is left (about 30 seconds) is used.
 ///
-/// Los capítulos se bajan con el mismo código de siempre: esto solo evita que iOS
-/// suspenda la app mientras hay trabajo.
+/// Chapters download with the usual code: this only keeps iOS from suspending
+/// the app while there is work.
 @MainActor
 final class BackgroundDownloads: ObservableObject {
     static let shared = BackgroundDownloads()
 
-    /// Texto para mostrar en la pestaña Descargas (útil para saber qué modo se está usando).
-    @Published private(set) var status = "sin trabajo pendiente"
+    /// Text shown in the Downloads tab (handy to know which mode is in use).
+    @Published private(set) var status = L("nothing pending")
 
-    /// Debe empezar por el bundle ID y estar en `BGTaskSchedulerPermittedIdentifiers`
-    /// (archivo `MangaReader-Info.plist`).
+    /// Must start with the bundle ID and be listed in `BGTaskSchedulerPermittedIdentifiers`
+    /// (file `MangaReader-Info.plist`).
     static var taskIdentifier: String {
         (Bundle.main.bundleIdentifier ?? "com.example.MangaReader") + ".download"
     }
 
     private var registered = false
-    /// Hay descargas que todavía necesitan que la app siga viva.
+    /// There are downloads that still need the app alive.
     private var wantsRunning = false
-    /// Ya se envió una petición al sistema y aún no empezó.
+    /// A request was already sent to the system and hasn't started yet.
     private var requestPending = false
     private var lastFraction = 0.0
     private var lastSubtitle = ""
-    /// `BGContinuedProcessingTask` en curso (guardado como `AnyObject` para no exigir iOS 26).
+    /// Running `BGContinuedProcessingTask` (kept as `AnyObject` so iOS 26 isn't required).
     private var activeTask: AnyObject?
     private var graceTask: UIBackgroundTaskIdentifier = .invalid
 
-    // MARK: - Registro
+    // MARK: - Registration
 
-    /// Hay que llamarlo una vez al arrancar la app (en `MangaReaderApp.init`).
+    /// Must be called once at launch (in `MangaReaderApp.init`).
     func register() {
         #if compiler(>=6.2)
         guard !registered else { return }
-        // Registrar un identificador que no está en el Info.plist hace que iOS cierre la app,
-        // así que antes se comprueba. Si falta, se queda el modo limitado.
+        // Registering an identifier missing from the Info.plist makes iOS kill the app,
+        // so it is checked first. If it's missing, limited mode stays.
         let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []
         guard permitted.contains(Self.taskIdentifier) else {
-            status = "modo limitado (~30 s): falta registrar \(Self.taskIdentifier) en el Info.plist"
+            status = L("limited mode (~30 s): %@ must be listed in the Info.plist", Self.taskIdentifier)
             return
         }
         if #available(iOS 26.0, *) {
@@ -67,9 +68,9 @@ final class BackgroundDownloads: ObservableObject {
         #endif
     }
 
-    // MARK: - Ciclo de vida de una tanda
+    // MARK: - Batch life cycle
 
-    /// Hay descargas nuevas. Pide tiempo de segundo plano al sistema si no lo había pedido ya.
+    /// There are new downloads. Asks the system for background time if not asked yet.
     func begin(subtitle: String) {
         wantsRunning = true
         lastSubtitle = subtitle
@@ -79,47 +80,47 @@ final class BackgroundDownloads: ObservableObject {
         if #available(iOS 26.0, *), registered {
             let request = BGContinuedProcessingTaskRequest(
                 identifier: Self.taskIdentifier,
-                title: "Descargando capítulos",
+                title: L("Downloading chapters"),
                 subtitle: subtitle
             )
             request.strategy = .queue
             do {
                 try BGTaskScheduler.shared.submit(request)
                 requestPending = true
-                status = "esperando al sistema (iOS 26)"
+                status = L("waiting for the system (iOS 26)")
                 return
             } catch {
-                status = "modo limitado (~30 s): \(error.localizedDescription)"
+                status = L("limited mode (~30 s): %@", error.localizedDescription)
                 return
             }
         }
         #endif
-        status = "modo limitado (~30 s)"
+        status = L("limited mode (~30 s)")
     }
 
-    /// Progreso global de la tanda (0...1).
+    /// Overall progress of the batch (0...1).
     func update(fraction: Double, remaining: Int) {
         lastFraction = fraction
         #if compiler(>=6.2)
         if #available(iOS 26.0, *), let task = activeTask as? BGContinuedProcessingTask {
             task.progress.completedUnitCount = Int64(fraction * Double(Self.progressUnits))
-            let noun = remaining == 1 ? "capítulo" : "capítulos"
-            task.updateTitle("Descargando capítulos", subtitle: "Quedan \(remaining) \(noun) · \(lastSubtitle)")
+            let left = remaining == 1 ? L("1 chapter left") : L("%ld chapters left", remaining)
+            task.updateTitle(L("Downloading chapters"), subtitle: "\(left) · \(lastSubtitle)")
         }
         #endif
     }
 
-    /// Ya no queda nada por descargar.
+    /// Nothing left to download.
     func finish() {
         wantsRunning = false
         completeActiveTask(success: true)
         endGrace()
         if !requestPending {
-            status = "sin trabajo pendiente"
+            status = L("nothing pending")
         }
     }
 
-    // MARK: - Tarea continuada (iOS 26)
+    // MARK: - Continued processing task (iOS 26)
 
     private static let progressUnits = 1000
 
@@ -128,9 +129,9 @@ final class BackgroundDownloads: ObservableObject {
     private func attach(_ task: BGContinuedProcessingTask) {
         requestPending = false
         guard wantsRunning else {
-            // Las descargas terminaron antes de que el sistema arrancara la tarea.
+            // The downloads finished before the system started the task.
             task.setTaskCompleted(success: true)
-            status = "sin trabajo pendiente"
+            status = L("nothing pending")
             return
         }
         activeTask = task
@@ -141,12 +142,12 @@ final class BackgroundDownloads: ObservableObject {
                 BackgroundDownloads.shared.taskExpired()
             }
         }
-        status = "sistema (iOS 26)"
+        status = L("system (iOS 26)")
     }
 
     @available(iOS 26.0, *)
     private func taskExpired() {
-        status = "el sistema cortó la tarea; sigue en modo limitado"
+        status = L("the system stopped the task; continuing in limited mode")
         completeActiveTask(success: false)
     }
     #endif
@@ -160,12 +161,12 @@ final class BackgroundDownloads: ObservableObject {
         activeTask = nil
     }
 
-    // MARK: - Respaldo: unos segundos extra al minimizar
+    // MARK: - Fallback: a few extra seconds after leaving the app
 
     func appMovedToBackground(hasWork: Bool) {
         guard hasWork, graceTask == .invalid else { return }
-        graceTask = UIApplication.shared.beginBackgroundTask(withName: "Descargas") {
-            // iOS exige terminar la tarea aquí mismo, sin esperar.
+        graceTask = UIApplication.shared.beginBackgroundTask(withName: "Downloads") {
+            // iOS requires ending the task right here, without waiting.
             MainActor.assumeIsolated {
                 BackgroundDownloads.shared.endGrace()
             }

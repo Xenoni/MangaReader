@@ -5,7 +5,7 @@ import FoundationNetworking
 #endif
 @testable import MangaCore
 
-/// Contador seguro entre hilos para comprobar cuántas veces se llama a algo.
+/// Thread-safe counter to check how many times something is called.
 final class CallLog: @unchecked Sendable {
     private let lock = NSLock()
     private var storage: [Int] = []
@@ -78,7 +78,7 @@ final class DownloadStoreTests: XCTestCase {
 
         do {
             try await store.download(chapter: chapter, manga: manga, pages: pages(3))
-            XCTFail("Debía lanzar error")
+            XCTFail("Should have thrown")
         } catch {
             XCTAssertEqual(error as? SourceError, .badStatus(500))
         }
@@ -87,7 +87,7 @@ final class DownloadStoreTests: XCTestCase {
         XCTAssertFalse(isDownloaded)
         let items = await store.all()
         XCTAssertTrue(items.isEmpty)
-        // Ni siquiera debe quedar la carpeta temporal.
+        // Not even the temporary folder may remain.
         let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
         XCTAssertTrue(leftovers.isEmpty, "Quedaron archivos: \(leftovers)")
     }
@@ -98,7 +98,7 @@ final class DownloadStoreTests: XCTestCase {
         let first = DownloadStore(root: root, client: echoClient)
         try await first.download(chapter: chapter, manga: manga, pages: pages(2))
 
-        // Una instancia nueva (como al reabrir la app) sin red debe ver el capítulo.
+        // A new instance (as when reopening the app) without network must see the chapter.
         let offline = MockClient { _ in throw SourceError.invalidURL }
         let second = DownloadStore(root: root, client: offline)
 
@@ -180,7 +180,7 @@ final class DownloadStoreTests: XCTestCase {
 
         do {
             try await store.download(chapter: chapter, manga: manga, pages: [])
-            XCTFail("Debía lanzar error")
+            XCTFail("Should have thrown")
         } catch {
             XCTAssertEqual(error as? SourceError, .notFound)
         }
@@ -198,7 +198,7 @@ final class DownloadStoreTests: XCTestCase {
         let local = await store.localPages(for: chapter, of: manga)
         XCTAssertEqual(local?.count, 7)
         XCTAssertLessThanOrEqual(gauge.peak, 2)
-        XCTAssertEqual(gauge.peak, 2)   // y sí llegó a usar las dos
+        XCTAssertEqual(gauge.peak, 2)   // and it did use both
     }
 
     func testTemporaryErrorsAreRetried() async throws {
@@ -207,7 +207,7 @@ final class DownloadStoreTests: XCTestCase {
         let calls = CallLog()
         let client = MockClient { _ in
             calls.add(1)
-            // Falla las dos primeras veces y a la tercera responde bien.
+            // Fails the first two times and answers correctly the third.
             return calls.values.count < 3 ? (Data(), 503) : (Data("ok".utf8), 200)
         }
         let store = DownloadStore(root: root, client: client, maxConcurrent: 1, retryDelay: 0)
@@ -231,7 +231,7 @@ final class DownloadStoreTests: XCTestCase {
 
         do {
             try await store.download(chapter: chapter, manga: manga, pages: pages(1))
-            XCTFail("Debía lanzar error")
+            XCTFail("Should have thrown")
         } catch {
             XCTAssertEqual(error as? SourceError, .badStatus(404))
         }
@@ -243,7 +243,7 @@ final class DownloadStoreTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         let store = DownloadStore(root: root, client: echoClient)
         let other = Manga(id: "m2", sourceID: "mangadex", title: "Otro")
-        // Con los ids nuevos de las fuentes importadas el capítulo lleva el manga delante.
+        // With imported sources' new ids the chapter carries the manga in front.
         let mine = Chapter(id: "m1::c3", mangaID: "m1", number: 3)
         let theirs = Chapter(id: "m2::c3", mangaID: "m2", number: 3)
 
@@ -256,7 +256,7 @@ final class DownloadStoreTests: XCTestCase {
     }
 }
 
-/// Cuenta cuántas peticiones hay a la vez y cuál fue el máximo.
+/// Counts how many requests are in flight at once and what the maximum was.
 final class Gauge: @unchecked Sendable {
     private let lock = NSLock()
     private var current = 0
@@ -282,7 +282,7 @@ final class Gauge: @unchecked Sendable {
     }
 }
 
-/// Cliente que tarda un poco en responder, para poder medir cuántas peticiones hay a la vez.
+/// Client that takes a moment to answer, so concurrent requests can be measured.
 struct SlowClient: HTTPClient {
     let gauge: Gauge
 

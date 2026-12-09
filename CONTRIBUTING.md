@@ -1,31 +1,33 @@
-# Cómo contribuir
+# Contributing
 
-Gracias por el interés. Es un proyecto personal pequeño: antes de un cambio grande, abre un issue
-para hablarlo.
+Thanks for your interest. This is a small personal project: before a large change, open an issue to
+discuss it.
 
-## Reglas
+## Rules
 
-- **Todo cambio pasa por un pull request** y lo revisa el mantenedor (ver `.github/CODEOWNERS`).
-  La rama `main` no admite force push.
-- **Los tests deben pasar:** `swift test` en Linux o macOS. Si cambias cómo se lee una web o una
-  API, añade un test con una respuesta guardada (sin internet).
-- **Sin dependencias nuevas** sin hablarlo antes. Las versiones están fijadas en `Package.swift`
-  (versión exacta) y `Package.resolved` (commit).
-- **Nada de secretos ni datos personales**: claves, certificados (`.p12`, `.mobileprovision`),
-  correos o rutas de tu equipo. El CI revisa todo el historial con gitleaks; puedes hacer lo mismo
-  antes de cada commit activando el hook:
+- **Every change goes through a pull request** reviewed by the maintainer (see `.github/CODEOWNERS`).
+  The `main` branch doesn't allow force pushes.
+- **Tests must pass:** `swift test` on Linux or macOS. If you change how a website or an API is
+  read, add a test with a saved response (no internet).
+- **User-facing text** goes through `L("…")` with the English text as the key, and its Spanish
+  translation goes in `Sources/MangaCore/Resources/es.lproj/Localizable.strings` (a test checks that
+  every key is translated).
+- **No new dependencies** without discussing them first. Versions are pinned in `Package.swift`
+  (exact version) and `Package.resolved` (commit).
+- **No secrets or personal data**: keys, certificates (`.p12`, `.mobileprovision`), email addresses
+  or paths from your machine. CI scans the whole history with gitleaks; you can do the same before
+  every commit by enabling the hook:
 
   ```bash
-  git config core.hooksPath .githooks   # necesita gitleaks instalado
+  git config core.hooksPath .githooks   # requires gitleaks
   ```
 
-- **Workflows de GitHub Actions:** solo acciones de GitHub (`actions/*`) fijadas a un commit
-  completo, permisos de solo lectura salvo donde haga falta escribir, nada de
-  `pull_request_target`, y las herramientas descargadas se comprueban con su SHA-256.
-- **Fuentes nuevas incluidas en la app:** solo de sitios que permitan este uso (API pública con
-  condiciones que lo admitan). Para cualquier otro sitio, publica tu fuente como archivo JSON aparte:
-  la app permite importarla.
+- **GitHub Actions workflows:** only GitHub's own actions (`actions/*`) pinned to a full commit,
+  read-only permissions except where writing is needed, no `pull_request_target`, and downloaded
+  tools are checked against their SHA-256.
+- **New sources built into the app:** only from sites that allow this use (a public API whose terms
+  permit it). For any other site, publish your source as a separate JSON file: the app can import it.
 
-## Seguridad
+## Security
 
-Los problemas de seguridad no van en issues públicos: ver [SECURITY.md](SECURITY.md).
+Security problems don't go in public issues: see [SECURITY.md](SECURITY.md).

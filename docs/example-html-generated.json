@@ -1,10 +1,10 @@
 {
-  "id": "ejemplo-generado",
-  "name": "Ejemplo generado (Español)",
+  "id": "example-generated",
+  "name": "Generated example (Spanish)",
   "version": 1,
   "type": "html",
-  "baseURL": "https://tiras.example.org",
-  "imageHeaders": { "Referer": "https://tiras.example.org/" },
+  "baseURL": "https://strips.example.org",
+  "imageHeaders": { "Referer": "https://strips.example.org/" },
   "popular": {
     "url": "/es/",
     "list": "ul.webtoon_list > li",

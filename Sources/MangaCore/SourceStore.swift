@@ -1,6 +1,6 @@
 import Foundation
 
-/// Guarda las fuentes importadas: un archivo `<id>.json` por fuente.
+/// Stores imported sources: one `<id>.json` file per source.
 public struct SourceStore: Sendable {
     private let directory: URL
 
@@ -8,15 +8,15 @@ public struct SourceStore: Sendable {
         self.directory = directory
     }
 
-    /// Carpeta por defecto: `Documents/Sources` de la app.
+    /// Default folder: the app's `Documents/Sources`.
     public static func defaultDirectory() -> URL {
         let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return base.appendingPathComponent("Sources", isDirectory: true)
     }
 
-    /// Fuentes guardadas, ordenadas por nombre. Los archivos dañados o inválidos se ignoran,
-    /// y también los de fuentes que ya vienen incluidas en la app.
+    /// Saved sources, sorted by name. Damaged or invalid files are ignored,
+    /// and so are files of sources already included in the app.
     public func list() -> [SourceDefinition] {
         let fm = FileManager.default
         guard let files = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else {
@@ -27,7 +27,7 @@ public struct SourceStore: Sendable {
             .compactMap { file in
                 guard let data = try? Data(contentsOf: file),
                       let definition = try? SourceDefinition.decode(data),
-                      // El nombre del archivo debe coincidir con el id, para no leer archivos ajenos.
+                      // The file name must match the id, so unrelated files aren't read.
                       file.deletingPathExtension().lastPathComponent == definition.id,
                       !BuiltInSources.ids.contains(definition.id)
                 else { return nil }
@@ -36,14 +36,14 @@ public struct SourceStore: Sendable {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    /// Valida y guarda una fuente. Si ya había otra con el mismo `id`, la reemplaza sin preguntar:
-    /// la app usa `prepare` + `save` para pedir confirmación antes.
+    /// Validates and saves a source. If another one has the same `id`, replaces it without asking:
+    /// the app uses `prepare` + `save` to ask for confirmation first.
     @discardableResult
     public func add(_ data: Data) throws -> SourceDefinition {
         try save(try prepare(data))
     }
 
-    /// Guarda una fuente ya validada con `prepare` (reemplaza la que tenga su mismo `id`).
+    /// Saves a source already validated with `prepare` (replaces the one with the same `id`).
     @discardableResult
     public func save(_ pending: SourceImport) throws -> SourceDefinition {
         do {
@@ -55,13 +55,13 @@ public struct SourceStore: Sendable {
         return pending.definition
     }
 
-    /// Borra los archivos de fuentes importadas que luego pasaron a venir incluidas en la app.
+    /// Deletes files of imported sources that later became included in the app.
     public func purgeBuiltIns() {
         for id in BuiltInSources.ids { remove(id: id) }
     }
 
     public func remove(id: String) {
-        // El id solo se usa como nombre de archivo si tiene la forma permitida.
+        // The id is only used as a file name if it has the allowed form.
         guard id.range(of: "^[a-z0-9][a-z0-9-]{1,39}$", options: .regularExpression) != nil else { return }
         try? FileManager.default.removeItem(at: file(for: id))
     }

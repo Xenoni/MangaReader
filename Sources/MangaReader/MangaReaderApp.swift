@@ -1,12 +1,13 @@
 #if canImport(SwiftUI)
 import SwiftUI
+import MangaCore
 
 @main
 struct MangaReaderApp: App {
     @StateObject private var model = AppModel()
 
     init() {
-        // iOS exige registrar las tareas de segundo plano al arrancar.
+        // iOS requires background tasks to be registered at launch.
         BackgroundDownloads.shared.register()
     }
 
@@ -25,17 +26,17 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $app.selectedTab) {
             LibraryView()
-                .tabItem { Label("Biblioteca", systemImage: "books.vertical") }
+                .tabItem { Label(L("Library"), systemImage: "books.vertical") }
                 .tag(AppTab.library)
             BrowseView()
-                .tabItem { Label("Buscar", systemImage: "magnifyingglass") }
+                .tabItem { Label(L("Browse"), systemImage: "magnifyingglass") }
                 .tag(AppTab.browse)
             DownloadsView()
-                .tabItem { Label("Descargas", systemImage: "arrow.down.circle") }
+                .tabItem { Label(L("Downloads"), systemImage: "arrow.down.circle") }
                 .tag(AppTab.downloads)
                 .badge(app.downloading.count)
             SettingsView()
-                .tabItem { Label("Ajustes", systemImage: "gearshape") }
+                .tabItem { Label(L("Settings"), systemImage: "gearshape") }
                 .tag(AppTab.settings)
         }
         .onChange(of: scenePhase) { _, phase in
@@ -48,7 +49,7 @@ struct RootView: View {
                 break
             }
         }
-        .alert("Descargas", isPresented: errorIsPresented) {
+        .alert(L("Downloads"), isPresented: errorIsPresented) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(app.downloadError ?? "")

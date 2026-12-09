@@ -1,6 +1,6 @@
 {
-  "id": "ejemplo-html",
-  "name": "Ejemplo HTML",
+  "id": "example-html",
+  "name": "HTML example",
   "version": 1,
   "type": "html",
   "baseURL": "https://mangas.example.org",

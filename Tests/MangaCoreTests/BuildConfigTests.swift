@@ -1,13 +1,14 @@
 import XCTest
 import Foundation
 
-/// La app se compila de dos formas: con xtool (xtool.yml + MangaReader-Info.plist) y en el CI con
-/// XcodeGen (project.yml). Si se separan, el IPA publicado no sería el que se prueba en el iPhone.
+/// The app is built two ways: with xtool (xtool.yml + MangaReader-Info.plist) and in CI with
+/// XcodeGen (project.yml). If they drift apart, the published IPA wouldn't be the one tested on the iPhone.
 final class BuildConfigTests: XCTestCase {
+    private static let root = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
     private func file(_ name: String) throws -> String {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        return try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
+        try String(contentsOf: Self.root.appendingPathComponent(name), encoding: .utf8)
     }
 
     private func value(of key: String, in yaml: String) -> String? {
@@ -33,5 +34,23 @@ final class BuildConfigTests: XCTestCase {
         let icon = try XCTUnwrap(value(of: "iconPath", in: xtool))
         XCTAssertTrue(project.contains("- path: \(icon)"))
         XCTAssertEqual(value(of: "CFBundleIconFile", in: project), "AppIcon")
+    }
+
+    /// Without `CFBundleLocalizations`, iOS treats the app as English-only and never picks the Spanish strings.
+    func testBothBuildsDeclareTheSameLanguages() throws {
+        let project = try file("project.yml")
+        let plist = try file("MangaReader-Info.plist")
+        let resources = Self.root.appendingPathComponent("Sources/MangaCore/Resources")
+        let languages = try FileManager.default.contentsOfDirectory(atPath: resources.path)
+            .filter { $0.hasSuffix(".lproj") }
+            .map { String($0.dropLast(".lproj".count)) }
+            .sorted()
+        XCTAssertEqual(languages, ["en", "es"])
+
+        XCTAssertTrue(project.contains("CFBundleLocalizations:\n" + languages.map { "          - \($0)\n" }.joined()))
+        XCTAssertTrue(plist.contains("<key>CFBundleLocalizations</key>\n\t<array>\n"
+            + languages.map { "\t\t<string>\($0)</string>\n" }.joined() + "\t</array>"))
+        XCTAssertEqual(value(of: "CFBundleDevelopmentRegion", in: project), "en")
+        XCTAssertTrue(plist.contains("<key>CFBundleDevelopmentRegion</key>\n\t<string>en</string>"))
     }
 }

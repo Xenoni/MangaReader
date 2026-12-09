@@ -1,6 +1,6 @@
 import Foundation
 
-/// Un manga tal como lo devuelve una fuente.
+/// A manga as a source returns it.
 public struct Manga: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var sourceID: String
@@ -8,8 +8,8 @@ public struct Manga: Codable, Hashable, Identifiable, Sendable {
     public var coverURL: URL?
     public var summary: String?
     public var status: String?
-    /// Títulos en otros idiomas (código de idioma → título). `nil` = todavía no se han pedido;
-    /// vacío = la fuente no tiene ninguno. Sirven para mostrar el título en el idioma elegido.
+    /// Titles in other languages (language code → title). `nil` = not fetched yet; empty = the source
+    /// has none. Used to show the title in the chosen language.
     public var altTitles: [String: String]?
 
     public init(
@@ -30,18 +30,21 @@ public struct Manga: Codable, Hashable, Identifiable, Sendable {
         self.altTitles = altTitles
     }
 
-    /// Título a mostrar según el idioma elegido. `title` es el título principal de la fuente
-    /// (en los mangas japoneses suele ser el romanizado) y se usa si no hay uno mejor.
-    public func displayTitle(_ preference: AppSettings.TitleLanguage) -> String {
+    /// Title to show for the chosen language. `title` is the source's main title (for Japanese manga,
+    /// usually the romanized one) and is used when there is no better one.
+    public func displayTitle(
+        _ preference: AppSettings.TitleLanguage,
+        systemLanguages: [String] = Locale.preferredLanguages
+    ) -> String {
         guard let altTitles else { return title }
-        for code in preference.codes {
+        for code in preference.codes(systemLanguages: systemLanguages) {
             if let found = altTitles[code], !found.isEmpty { return found }
         }
         return title
     }
 }
 
-/// Un capítulo de un manga.
+/// A chapter of a manga.
 public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var mangaID: String
@@ -69,27 +72,27 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
         self.publishedAt = publishedAt
     }
 
-    /// Texto para mostrar en listas: "Cap. 12 – Título".
+    /// Text for lists: "Ch. 12 – Title".
     public var displayName: String {
         var parts: [String] = []
         if let number {
             let formatted = number.truncatingRemainder(dividingBy: 1) == 0
                 ? String(Int(number))
                 : String(number)
-            parts.append("Cap. \(formatted)")
+            parts.append(L("Ch. %@", formatted))
         }
         if let title, !title.isEmpty {
             parts.append(title)
         }
-        return parts.isEmpty ? "Capítulo" : parts.joined(separator: " – ")
+        return parts.isEmpty ? L("Chapter") : parts.joined(separator: " – ")
     }
 }
 
-/// Una página (imagen) de un capítulo.
+/// A page (image) of a chapter.
 public struct Page: Hashable, Identifiable, Sendable {
     public var index: Int
     public var url: URL
-    /// Cabeceras que hay que mandar al pedir la imagen (por ejemplo `Referer`). Casi siempre vacío.
+    /// Headers to send when requesting the image (for example `Referer`). Almost always empty.
     public var headers: [String: String]
     public var id: Int { index }
 

@@ -11,10 +11,10 @@ final class BrowseViewModel: ObservableObject {
 
     private var page = 1
     private var currentQuery = ""
-    /// Sube cada vez que empieza una búsqueda nueva, para descartar respuestas viejas.
+    /// Goes up each time a new search starts, to discard stale responses.
     private var generation = 0
 
-    /// Vacía la lista (no hay ninguna fuente activa).
+    /// Empties the list (no source is turned on).
     func clear() {
         generation += 1
         mangas = []
@@ -51,17 +51,17 @@ final class BrowseViewModel: ObservableObject {
             guard ticket == generation else { return }
 
             var known = Set(mangas.map(\.id))
-            let fresh = result.filter { known.insert($0.id).inserted }   // sin repetidos, tampoco dentro de la página
+            let fresh = result.filter { known.insert($0.id).inserted }   // no repeats, not even within the page
             mangas += fresh
-            // Si la página no trae nada nuevo (lista vacía o repetida, como las webs que muestran todo
-            // en una sola página), no hay más que cargar.
+            // If the page brings nothing new (an empty or repeated list, like sites that show everything
+            // on one page), there is nothing more to load.
             canLoadMore = !fresh.isEmpty
             page = requestedPage + 1
             errorMessage = nil
         } catch {
             guard ticket == generation else { return }
-            // Si se canceló (por ejemplo, al abrir un manga), no es un error; pero hay que soltar
-            // `isLoading`, o la lista se quedaría cargando para siempre.
+            // If it was cancelled (for example, by opening a manga), it isn't an error; but `isLoading`
+            // must be released, or the list would stay loading forever.
             let cancelled = error is CancellationError || (error as? URLError)?.code == .cancelled
             if !cancelled { errorMessage = error.localizedDescription }
         }
@@ -74,7 +74,7 @@ final class BrowseViewModel: ObservableObject {
     }
 }
 
-/// Todo lo que, al cambiar, obliga a volver a pedir la lista.
+/// Everything that, when it changes, requires fetching the list again.
 private struct SearchKey: Hashable {
     var query: String
     var sourceID: String
@@ -85,7 +85,7 @@ struct BrowseView: View {
     @EnvironmentObject private var app: AppModel
     @StateObject private var viewModel = BrowseViewModel()
     @State private var query = ""
-    /// true = la barra de búsqueda está activa (teclado abierto).
+    /// true = the search bar is active (keyboard open).
     @State private var searchPresented = false
 
     var body: some View {
@@ -96,7 +96,7 @@ struct BrowseView: View {
 
                 footer
             }
-            .navigationTitle("Buscar")
+            .navigationTitle(L("Browse"))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     sourceMenu
@@ -106,9 +106,9 @@ struct BrowseView: View {
                 text: $query,
                 isPresented: $searchPresented,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Buscar manga"
+                prompt: L("Search manga")
             )
-            // Si llegas desde la lupa de Biblioteca, abre el teclado al aparecer.
+            // Coming from the Library's magnifying glass, open the keyboard on appear.
             .task(id: app.focusSearch) {
                 guard app.focusSearch else { return }
                 try? await Task.sleep(for: .milliseconds(350))
@@ -118,7 +118,7 @@ struct BrowseView: View {
             .navigationDestination(for: Manga.self) { manga in
                 MangaDetailView(manga: manga)
             }
-            // Se relanza cada vez que cambia el texto; la pausa evita una petición por tecla.
+            // Restarts every time the text changes; the pause avoids one request per keystroke.
             .task(id: SearchKey(
                 query: query,
                 sourceID: app.source?.id ?? "",
@@ -138,10 +138,10 @@ struct BrowseView: View {
         }
     }
 
-    /// Selector de fuente: muestra la actual y deja cambiarla.
+    /// Source picker: shows the current one and lets you change it.
     private var sourceMenu: some View {
         Menu {
-            Picker("Fuente", selection: Binding(
+            Picker(L("Source"), selection: Binding(
                 get: { app.source?.id ?? "" },
                 set: { id in app.updateSettings { $0.selectedSourceID = id } }
             )) {
@@ -151,7 +151,7 @@ struct BrowseView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text(app.source?.name ?? "Sin fuentes")
+                Text(app.source?.name ?? L("No sources"))
                 Image(systemName: "chevron.down").font(.caption2)
             }
         }
@@ -161,7 +161,7 @@ struct BrowseView: View {
     @ViewBuilder
     private var footer: some View {
         if app.source == nil {
-            Text("No hay fuentes activas. Actívalas en Ajustes.")
+            Text(L("No sources are turned on. Turn them on in Settings."))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding()
@@ -173,7 +173,7 @@ struct BrowseView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                Button("Reintentar") {
+                Button(L("Retry")) {
                     if let source = app.source {
                         Task { await viewModel.retry(source: source) }
                     }
@@ -181,7 +181,7 @@ struct BrowseView: View {
             }
             .padding()
         } else if viewModel.canLoadMore, !viewModel.mangas.isEmpty {
-            // Al llegar al final de la lista se pide la página siguiente.
+            // Reaching the end of the list requests the next page.
             Color.clear
                 .frame(height: 1)
                 .onAppear {
@@ -190,7 +190,7 @@ struct BrowseView: View {
                     }
                 }
         } else if viewModel.mangas.isEmpty {
-            Text("Sin resultados")
+            Text(L("No results"))
                 .foregroundStyle(.secondary)
                 .padding()
         }

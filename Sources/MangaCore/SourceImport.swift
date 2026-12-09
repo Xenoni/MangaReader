@@ -1,52 +1,52 @@
 import Foundation
 
-/// Una fuente leída y validada, pendiente de guardar. Si ya tienes otra con el mismo `id`, la app
-/// pide confirmación antes de reemplazarla: un archivo compartido podría usar el `id` de una fuente
-/// tuya para apuntar a otros servidores.
+/// A source that was read and validated, waiting to be saved. If you already have one with the same
+/// `id`, the app asks before replacing it: a shared file could use one of your sources' `id`
+/// to point at other servers.
 public struct SourceImport: Sendable {
     public let definition: SourceDefinition
-    /// La fuente importada que se reemplazaría, si existe.
+    /// The imported source that would be replaced, if any.
     public let replacing: SourceDefinition?
-    /// Contenido original del archivo, que es lo que se guarda.
+    /// The file's original content, which is what gets saved.
     let data: Data
 
     public var needsConfirmation: Bool { replacing != nil }
 
-    /// Servidores a los que se conectará la fuente nueva (los conocidos de antemano).
+    /// Servers the new source will connect to (the ones known in advance).
     public var hosts: [String] { definition.knownHosts }
 
-    /// Si la fuente nueva se conecta a algún servidor al que la anterior no se conectaba.
+    /// Whether the new source connects to a server the old one didn't.
     public var addsHosts: Bool {
         guard let replacing else { return false }
         return !Set(hosts).isSubset(of: Set(replacing.knownHosts))
     }
 
-    /// Texto para el aviso de confirmación.
+    /// Text for the confirmation prompt.
     public var replacementSummary: String {
         guard let replacing else { return "" }
         var lines = [
-            "Ya tienes «\(replacing.name)» con el id «\(definition.id)». Si la reemplazas por «\(definition.name)», "
-                + "lo que guardaste de ella se abrirá con la versión nueva.",
+            L("You already have “%1$@” with the id “%2$@”. If you replace it with “%3$@”, what you saved from it will open with the new version.",
+              replacing.name, definition.id, definition.name),
         ]
         if let old = replacing.version, let new = definition.version, old != new {
-            lines.append("Versión: \(old) → \(new).")
+            lines.append(L("Version: %1$ld → %2$ld.", old, new))
         }
         if addsHosts {
-            lines.append("⚠️ Cambian los servidores.\nAntes: \(Self.list(replacing.knownHosts))\nAhora: \(Self.list(hosts))")
+            lines.append(L("⚠️ The servers change.\nBefore: %1$@\nNow: %2$@", Self.list(replacing.knownHosts), Self.list(hosts)))
         } else {
-            lines.append("Servidores: \(Self.list(hosts))")
+            lines.append(L("Servers: %@", Self.list(hosts)))
         }
         return lines.joined(separator: "\n\n")
     }
 
     private static func list(_ hosts: [String]) -> String {
-        hosts.isEmpty ? "ninguno" : hosts.joined(separator: ", ")
+        hosts.isEmpty ? L("none") : hosts.joined(separator: ", ")
     }
 }
 
 extension SourceDefinition {
-    /// Servidores que aparecen en la definición: el de `baseURL` y los de las direcciones absolutas de
-    /// cada petición. Las imágenes pueden venir de otros, que solo se conocen al leer las respuestas.
+    /// Servers that appear in the definition: the one in `baseURL` and those of each request's absolute
+    /// addresses. Images may come from others, only known once the responses are read.
     public var knownHosts: [String] {
         var addresses = [baseURL, popular.url, chapters.url, pages.url]
         addresses += [popular.firstURL, search?.url, search?.firstURL].compactMap { $0 }
@@ -54,7 +54,7 @@ extension SourceDefinition {
         return Array(Set(hosts)).sorted()
     }
 
-    /// Host de una dirección https absoluta; las relativas (y las que llevan `{variables}` en el host) no cuentan.
+    /// Host of an absolute https address; relative ones (and those with `{variables}` in the host) don't count.
     static func host(of address: String) -> String? {
         let text = address.trimmingCharacters(in: .whitespaces)
         guard let range = text.range(of: "^https://([^/?#:{}@]+)", options: [.regularExpression, .caseInsensitive])
@@ -65,10 +65,10 @@ extension SourceDefinition {
 }
 
 extension SourceStore {
-    /// Lee y valida un archivo sin guardarlo, y dice si reemplazaría a una fuente que ya tienes.
+    /// Reads and validates a file without saving it, and tells whether it would replace a source you have.
     public func prepare(_ data: Data) throws -> SourceImport {
         let definition = try SourceDefinition.decode(data)
-        // Las que ya vienen en la app se activan en Ajustes; importarlas encima solo confundiría.
+        // Included sources are turned on in Settings; importing over them would only confuse.
         guard !BuiltInSources.ids.contains(definition.id) else {
             throw SourceDefinitionError.reservedID(definition.id)
         }

@@ -5,8 +5,8 @@ import FoundationNetworking
 #endif
 @testable import MangaCore
 
-/// Límites que protegen la app de fuentes importadas o sitios hostiles:
-/// cabeceras, expresiones regulares y tamaño de las respuestas.
+/// Limits that protect the app from hostile imported sources or sites:
+/// headers, regular expressions and response size.
 final class SecurityLimitsTests: XCTestCase {
 
     // MARK: - Ayudas
@@ -62,12 +62,12 @@ final class SecurityLimitsTests: XCTestCase {
     }
 
     func testEveryExampleSourcePassesTheChecks() throws {
-        // Los ejemplos de docs/ usan expresiones regulares y cabeceras reales: deben seguir siendo válidos.
+        // The examples in docs/ use real regular expressions and headers: they must stay valid.
         let docs = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("docs")
         let files = try FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil)
-            .filter { $0.lastPathComponent.hasPrefix("ejemplo-") && $0.pathExtension == "json" }
+            .filter { $0.lastPathComponent.hasPrefix("example-") && $0.pathExtension == "json" }
         XCTAssertFalse(files.isEmpty)
         for file in files {
             XCTAssertNoThrow(try SourceDefinition.decode(Data(contentsOf: file)), file.lastPathComponent)
@@ -116,7 +116,7 @@ final class SecurityLimitsTests: XCTestCase {
         }
     }
 
-    // MARK: - Tamaño de las respuestas
+    // MARK: - Response size
 
     private func response(contentLength: Int?) -> URLResponse {
         HTTPURLResponse(
@@ -144,7 +144,7 @@ final class SecurityLimitsTests: XCTestCase {
         let request = URLRequest(url: URL(string: "https://demo.example.org/popular/1")!)
         do {
             _ = try await SourceHTTP.send(request, client: client, timeout: 5)
-            XCTFail("debería fallar")
+            XCTFail("should fail")
         } catch {
             XCTAssertEqual(error as? SourceError, .tooLarge)
         }
@@ -161,7 +161,7 @@ final class SecurityLimitsTests: XCTestCase {
         let page = Page(index: 0, url: URL(string: "https://cdn.example.org/1.jpg")!)
         do {
             try await store.download(chapter: chapter, manga: manga, pages: [page])
-            XCTFail("debería fallar")
+            XCTFail("should fail")
         } catch {
             XCTAssertEqual(error as? SourceError, .tooLarge)
         }

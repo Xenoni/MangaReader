@@ -17,7 +17,7 @@ final class LibraryStoreTests: XCTestCase {
         await store.add(manga)
         await store.markRead(chapter, in: manga)
 
-        // Un store nuevo sobre el mismo archivo debe recuperar los datos.
+        // A new store on the same file must recover the data.
         let reloaded = LibraryStore(fileURL: file)
         let entries = await reloaded.all()
         XCTAssertEqual(entries.count, 1)

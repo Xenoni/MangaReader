@@ -1,17 +1,17 @@
 import Foundation
 import SwiftSoup
 
-/// Lee valores de una página HTML con selectores CSS.
+/// Reads values from an HTML page with CSS selectors.
 ///
-/// Un campo se escribe así (cada parte es opcional):
+/// A field is written like this (every part is optional):
 ///
-///     selector@atributo => expresión regular
+///     selector@attribute => regular expression
 ///
-///  - `h3.title a`            texto del primer elemento que coincide
-///  - `.wrap_img img@src`     valor del atributo `src`
-///  - `@href`                 atributo del propio elemento de la lista
-///  - `a@href => /manga/([^/?#]+)`   se queda con el primer grupo de la expresión regular
-///  - Atributos especiales: `text` (por defecto), `html` y `own` (solo el texto propio, sin hijos).
+///  - `h3.title a`            text of the first matching element
+///  - `.wrap_img img@src`     value of the `src` attribute
+///  - `@href`                 attribute of the list element itself
+///  - `a@href => /manga/([^/?#]+)`   keeps the regular expression's first group
+///  - Special attributes: `text` (default), `html` and `own` (only the element's own text, without children).
 enum HTMLField {
     struct Parsed: Equatable {
         var selector: String
@@ -40,7 +40,7 @@ enum HTMLField {
         return Parsed(selector: selector, attribute: attribute, regex: regex)
     }
 
-    /// Prueba cada opción en orden y devuelve la primera que dé un texto.
+    /// Tries each option in order and returns the first one that yields text.
     static func first(_ spec: FieldSpec, in element: Element) -> String? {
         for option in spec.options {
             if let value = value(option, in: element) { return value }
@@ -77,31 +77,31 @@ enum HTMLField {
         return text
     }
 
-    // MARK: - Expresiones regulares
+    // MARK: - Regular expressions
 
     static func isValidPattern(_ pattern: String) -> Bool {
         (try? NSRegularExpression(pattern: pattern)) != nil
     }
 
-    /// Longitud máxima de una expresión regular de una fuente.
+    /// Maximum length of a source's regular expression.
     static let maxPatternLength = 300
 
-    static let unsafePatternReason =
-        "la expresión regular es demasiado larga o repite un grupo que ya se repite (como «(a+)+»), "
-        + "algo que puede dejar la app bloqueada en algunas páginas"
+    static var unsafePatternReason: String {
+        L("the regular expression is too long or repeats a group that already repeats (like “(a+)+”), which can freeze the app on some pages")
+    }
 
-    /// Rechaza los patrones que pueden tardar un tiempo exponencial (backtracking catastrófico):
-    /// un grupo con una repetición sin límite (`*`, `+`, `{n,}`) que a su vez se repite sin límite,
-    /// como `(a+)+` o `(?:.*,)*`. Las fuentes importadas vienen de terceros, así que se comprueba al importar.
+    /// Rejects patterns that can take exponential time (catastrophic backtracking): a group with an
+    /// unbounded repetition (`*`, `+`, `{n,}`) that itself repeats without bound, like `(a+)+` or
+    /// `(?:.*,)*`. Imported sources come from third parties, so this is checked on import.
     static func isSafePattern(_ pattern: String) -> Bool {
         guard pattern.count <= maxPatternLength else { return false }
         let chars = Array(pattern)
-        // Por cada grupo abierto: si dentro hay alguna repetición sin límite.
+        // For each open group: whether it contains an unbounded repetition.
         var groups: [Bool] = [false]
         var index = 0
         var inClass = false
 
-        /// Si en `position` empieza un cuantificador sin límite, devuelve su longitud.
+        /// If an unbounded quantifier starts at `position`, returns its length.
         func unboundedQuantifier(at position: Int) -> Int? {
             guard position < chars.count else { return nil }
             if chars[position] == "*" || chars[position] == "+" { return 1 }
@@ -138,7 +138,7 @@ enum HTMLField {
             switch char {
             case "[":
                 inClass = true
-                // `[]...]` y `[^]...]`: el primer `]` es literal.
+                // `[]...]` and `[^]...]`: the first `]` is literal.
                 if index + 1 < chars.count, chars[index + 1] == "^" { index += 1 }
                 if index + 1 < chars.count, chars[index + 1] == "]" { index += 1 }
             case "(":
@@ -163,13 +163,13 @@ enum HTMLField {
         return true
     }
 
-    /// Busca las direcciones de las imágenes dentro del texto de una página.
-    /// `scope` (opcional) acota primero el texto; sin repetidos y en el orden en que aparecen.
+    /// Finds the image addresses in a page's text. `scope` (optional) narrows the text first;
+    /// no repeats, in the order they appear.
     static func extract(pattern: String, scope: String?, from text: String) throws -> [String] {
         var haystack = text
         if let scope, !scope.isEmpty {
             guard let block = captures(of: scope, in: text, all: false).first else {
-                throw SourceError.decoding("No se encontró el bloque «\(scope)» en la página")
+                throw SourceError.decoding(L("The block “%@” wasn't found in the page", scope))
             }
             haystack = block
         }
@@ -181,7 +181,7 @@ enum HTMLField {
         return result
     }
 
-    /// Texto de cada coincidencia: el primer grupo si el patrón tiene uno, o toda la coincidencia.
+    /// Text of each match: the first group if the pattern has one, or the whole match.
     static func captures(of pattern: String, in text: String, all: Bool) -> [String] {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
         let full = NSRange(text.startIndex..., in: text)

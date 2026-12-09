@@ -3,8 +3,8 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Fuente genérica que se comporta según una `SourceDefinition` importada por el usuario.
-/// Solo habla con APIs que responden JSON y solo usa direcciones https.
+/// Generic source that behaves as a `SourceDefinition` imported by the user says.
+/// Only talks to APIs that answer JSON, and only uses https addresses.
 public struct JSONSource: Source {
     public let id: String
     public let name: String
@@ -13,7 +13,7 @@ public struct JSONSource: Source {
     private let client: HTTPClient
     private let timeout: TimeInterval
 
-    /// - Parameter timeout: segundos máximos de espera por petición (en total, no entre datos).
+    /// - Parameter timeout: maximum seconds per request (in total, not between bytes).
     public init(definition: SourceDefinition, client: HTTPClient = URLSessionClient.sources, timeout: TimeInterval = 25) {
         self.id = definition.id
         self.name = definition.name
@@ -47,9 +47,9 @@ public struct JSONSource: Source {
         return result
     }
 
-    /// La API reparte los capítulos en páginas (con un tope por petición). Se pide la primera y, con el
-    /// número de páginas que ella misma indica (`totalPages`), solo las que faltan; sin ese dato se
-    /// recorren hasta que una venga vacía.
+    /// The API splits chapters into pages (with a cap per request). The first one is requested and,
+    /// with the page count it reports (`totalPages`), only the missing ones; without that, pages are
+    /// walked until one comes back empty.
     private func pagedChapters(of manga: Manga) async throws -> [Chapter] {
         let first = try await ChapterCrawler.withRetries { try await self.chapterPage(of: manga, page: 1) }
         let last = min(first.pageCount ?? ChapterCrawler.maxPages, ChapterCrawler.maxPages)
@@ -64,7 +64,7 @@ public struct JSONSource: Source {
 
     private struct ChapterPage {
         var chapters: [Chapter]
-        /// Número total de páginas, si la respuesta lo dice.
+        /// Total number of pages, if the response says.
         var pageCount: Int?
     }
 
@@ -116,7 +116,7 @@ public struct JSONSource: Source {
         let items = try listItems(in: root, path: endpoint.list)
         let spec = endpoint.page ?? FieldSpec(["."])
 
-        // Solo se aceptan imágenes por https; la numeración sigue el orden de la lista.
+        // Only https images are accepted; numbering follows the list's order.
         let urls = items.compactMap { item in
             JSONPath.first(spec, item: item, root: root).flatMap { absoluteURL($0) }
         }
@@ -124,7 +124,7 @@ public struct JSONSource: Source {
         return urls.enumerated().map { Page(index: $0.offset, url: $0.element, headers: headers) }
     }
 
-    // MARK: - Lectura
+    // MARK: - Parsing
 
     private func mangaList(_ endpoint: ListEndpoint, page: Int, query: String) async throws -> [Manga] {
         let start = definition.pageStart ?? 1
@@ -161,15 +161,15 @@ public struct JSONSource: Source {
     private func listItems(in root: Any, path: String?) throws -> [Any] {
         guard let path, !path.trimmingCharacters(in: .whitespaces).isEmpty else {
             if let array = root as? [Any] { return array }
-            throw SourceError.decoding("La respuesta no es una lista; indica «list» con la ruta a la lista")
+            throw SourceError.decoding(L("The response isn't a list; set “list” to the path of the list"))
         }
         guard let array = JSONPath.resolve(path, item: root, root: root) as? [Any] else {
-            throw SourceError.decoding("No se encontró la lista «\(path)» en la respuesta")
+            throw SourceError.decoding(L("The list “%@” wasn't found in the response", path))
         }
         return array
     }
 
-    // MARK: - Red
+    // MARK: - Network
 
     private func fetch(_ template: String, variables: [String: String]) async throws -> Any {
         let expanded = try Self.expand(template, variables: variables)
@@ -189,23 +189,23 @@ public struct JSONSource: Source {
         do {
             return try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
         } catch {
-            throw SourceError.decoding("La respuesta no es un JSON válido")
+            throw SourceError.decoding(L("The response isn't valid JSON"))
         }
     }
 
-    /// Envía la petición y falla con `.timeout` si no termina a tiempo.
+    /// Sends the request and fails with `.timeout` if it doesn't finish in time.
     private func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         try await SourceHTTP.send(request, client: client, timeout: timeout)
     }
 
-    /// Une con `baseURL` si es relativa y acepta solo https.
+    /// Joins with `baseURL` if relative, and only accepts https.
     private func absoluteURL(_ text: String) -> URL? {
         SourceHTTP.absoluteURL(text, baseURL: definition.baseURL)
     }
 
-    // MARK: - Plantillas de dirección
+    // MARK: - Address templates
 
-    /// Sustituye `{variable}` por su valor. Una variable desconocida es un error.
+    /// Replaces `{variable}` with its value. An unknown variable is an error.
     static func expand(_ template: String, variables: [String: String]) throws -> String {
         var output = ""
         var rest = Substring(template)
@@ -221,12 +221,12 @@ public struct JSONSource: Source {
         return output
     }
 
-    /// Para texto dentro de una consulta (`?q=...`): codifica todo salvo letras, números y `-._~`.
+    /// For text inside a query (`?q=...`): encodes everything except letters, digits and `-._~`.
     static func encodeQuery(_ text: String) -> String {
         text.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
     }
 
-    /// Para identificadores dentro de la ruta: igual, pero deja pasar `/`.
+    /// For identifiers inside the path: the same, but lets `/` through.
     static func encodePath(_ text: String) -> String {
         text.addingPercentEncoding(withAllowedCharacters: unreserved.union(CharacterSet(charactersIn: "/"))) ?? ""
     }
@@ -242,7 +242,7 @@ public struct JSONSource: Source {
         case "unixMillis":
             return Double(raw).map { Date(timeIntervalSince1970: $0 / 1000) }
         case let pattern where pattern != "iso8601":
-            // Patrón propio, por ejemplo «MMM-dd-yyyy» para «Aug-10-2018».
+            // Custom pattern, for example "MMM-dd-yyyy" for "Aug-10-2018".
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
             formatter.timeZone = TimeZone(identifier: "UTC")
@@ -258,11 +258,11 @@ public struct JSONSource: Source {
     }
 }
 
-/// Fuente que ya no existe (por ejemplo, una importada que se borró). Cualquier petición falla
-/// con un error claro, en lugar de preguntarle a otra fuente con identificadores que no son suyos.
+/// A source that no longer exists (for example, a removed import). Every request fails with a clear
+/// error, instead of asking another source with identifiers that aren't its own.
 public struct UnavailableSource: Source {
     public let id: String
-    public var name: String { "Fuente no disponible" }
+    public var name: String { L("Unavailable source") }
 
     public init(id: String) {
         self.id = id

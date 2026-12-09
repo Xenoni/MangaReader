@@ -1,16 +1,16 @@
 import Foundation
 
-/// Fuentes descritas por archivo que vienen incluidas en la app, además de MangaDex (que tiene su
-/// propio código). Se activan y desactivan en Ajustes.
+/// File-described sources included in the app, besides MangaDex (which has its own code). They are
+/// turned on and off in Settings.
 ///
-/// La versión pública no incluye ninguna: solo entraría aquí una fuente cuyo sitio permita
-/// expresamente este uso. Cualquier otra se publica como archivo JSON aparte y se importa desde
-/// Ajustes (ver `docs/FUENTES.md`).
+/// The public app includes none: a source only belongs here if its site explicitly allows this use.
+/// Any other source is published as a separate JSON file and imported from Settings
+/// (see `docs/SOURCES.md`).
 public enum BuiltInSources {
-    /// Fuentes incluidas, descritas por un archivo.
+    /// Included sources, described by a file.
     public static let definitions: [SourceDefinition] = []
 
-    /// Identificadores de todo lo que ya viene en la app, incluido MangaDex.
+    /// IDs of everything included in the app, MangaDex too.
     public static var ids: Set<String> {
         Set(definitions.map(\.id)).union(["mangadex"])
     }

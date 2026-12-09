@@ -1,6 +1,6 @@
 version: 1
-# IMPORTANTE: cámbialo por un identificador único tuyo (p. ej. com.tunombre.MangaReader).
-# Con un Apple ID gratuito, un ID ya usado por otra persona será rechazado.
+# IMPORTANT: change it to a unique identifier of your own (e.g. com.yourname.MangaReader).
+# With a free Apple ID, an ID already used by someone else is rejected.
 bundleID: com.xenon.MangaReader
 product: MangaReader
 iconPath: Resources/AppIcon.png

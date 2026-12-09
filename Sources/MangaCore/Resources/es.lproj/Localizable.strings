@@ -1,0 +1,175 @@
+"Settings" = "Ajustes";
+
+/* Models */
+"Ch. %@" = "Cap. %@";
+"Chapter" = "Capítulo";
+"Romanized Japanese" = "Japonés romanizado";
+
+/* Download batches */
+"1 chapter downloaded" = "Se descargó 1 capítulo";
+"%ld chapters downloaded" = "Se descargaron %ld capítulos";
+"Couldn't download 1 chapter" = "No se pudo descargar 1 capítulo";
+"Couldn't download %ld chapters" = "No se pudieron descargar %ld capítulos";
+"Downloaded: %ld · failed: %ld" = "Descargados: %ld · fallidos: %ld";
+
+/* HTML fields and source validation */
+"the regular expression is too long or repeats a group that already repeats (like “(a+)+”), which can freeze the app on some pages" = "la expresión regular es demasiado larga o repite un grupo que ya se repite (como «(a+)+»), algo que puede dejar la app bloqueada en algunas páginas";
+"The block “%@” wasn't found in the page" = "No se encontró el bloque «%@» en la página";
+"“list” with the elements' selector is missing" = "Falta «list» con el selector de los elementos";
+"The selector “%@” isn't valid" = "El selector «%@» no es válido";
+"The page's HTML couldn't be read" = "No se pudo leer el HTML de la página";
+
+/* Network errors */
+"The source's address isn't valid." = "La dirección de la fuente no es válida.";
+"The source answered with an error (code %ld). The site may be blocking apps." = "La fuente respondió con un error (código %ld). Puede que el sitio bloquee a las apps.";
+"The source is getting too many requests (code 429). Wait a moment and try again." = "La fuente está recibiendo demasiadas peticiones (código 429). Espera un momento y reintenta.";
+"The source answered with an error (code %ld)." = "La fuente respondió con un error (código %ld).";
+"Not found. If it came from an imported source, the source may no longer be installed." = "No se encontró. Si era de una fuente importada, puede que ya no esté instalada.";
+"The source didn't answer in time. It may be down or very slow; try again later." = "La fuente no respondió a tiempo. Puede estar caída o ir muy lenta; inténtalo más tarde.";
+"The source sent a file that was too large, and it was discarded." = "La fuente mandó un archivo demasiado grande y se descartó.";
+"The response isn't a list; set “list” to the path of the list" = "La respuesta no es una lista; indica «list» con la ruta a la lista";
+"The list “%@” wasn't found in the response" = "No se encontró la lista «%@» en la respuesta";
+"The response isn't valid JSON" = "La respuesta no es un JSON válido";
+"Unavailable source" = "Fuente no disponible";
+"Untitled" = "Sin título";
+
+/* Source definitions */
+"the file isn't valid JSON" = "el archivo no es un JSON válido";
+"“chapters.url” must contain {page}" = "«chapters.url» debe llevar {page}";
+"can only be used in “json” sources" = "solo se puede usar en fuentes «json»";
+"needs “chapters.paged”: true" = "necesita «chapters.paged»: true";
+"can only be used in “html” sources" = "solo se puede usar en fuentes «html»";
+"isn't a valid regular expression" = "no es una expresión regular válida";
+"must be “asc” or “desc”" = "debe ser «asc» o «desc»";
+"must be “iso8601”, “unix”, “unixMillis” or a pattern with the year, like “MMM-dd-yyyy”" = "debe ser «iso8601», «unix», «unixMillis» o un patrón con el año, como «MMM-dd-yyyy»";
+"must be 1 or more" = "debe ser 1 o más";
+"the regular expression “%@” isn't valid" = "la expresión regular «%@» no es válida";
+"%ld headers at most" = "como máximo %ld cabeceras";
+"header “%@” isn't valid" = "cabecera «%@» no válida";
+"the header “%@” can't be set" = "la cabecera «%@» no se puede fijar";
+"the field “%@” is missing" = "falta el campo «%@»";
+"the field “%@” has the wrong type" = "el campo «%@» tiene un tipo incorrecto";
+"the file couldn't be read" = "el archivo no se pudo leer";
+"Invalid source file: %@." = "Archivo de fuente no válido: %@.";
+"The file is too large to be a source." = "El archivo es demasiado grande para ser una fuente.";
+"The “id” “%@” isn't valid: use lowercase letters, digits and hyphens (2 to 40 characters)." = "El «id» «%@» no es válido: usa minúsculas, números y guiones (2 a 40 caracteres).";
+"The “id” “%@” is reserved for a source included in the app." = "El «id» «%@» está reservado para una fuente que ya viene en la app.";
+"The source needs a “name”." = "La fuente necesita un «name».";
+"The source type “%@” isn't supported (only “json” and “html”)." = "El tipo de fuente «%@» no está soportado (solo «json» y «html»).";
+"The address in “%@” must start with https://." = "La dirección de «%@» debe empezar por https://.";
+"The field “%@” is missing." = "Falta el campo «%@».";
+"The field “%1$@” isn't valid: %2$@." = "El campo «%1$@» no es válido: %2$@.";
+"The source couldn't be saved: %@." = "No se pudo guardar la fuente: %@.";
+
+/* Source import */
+"You already have “%1$@” with the id “%2$@”. If you replace it with “%3$@”, what you saved from it will open with the new version." = "Ya tienes «%1$@» con el id «%2$@». Si la reemplazas por «%3$@», lo que guardaste de ella se abrirá con la versión nueva.";
+"Version: %1$ld → %2$ld." = "Versión: %1$ld → %2$ld.";
+"⚠️ The servers change.\nBefore: %1$@\nNow: %2$@" = "⚠️ Cambian los servidores.\nAntes: %1$@\nAhora: %2$@";
+"Servers: %@" = "Servidores: %@";
+"none" = "ninguno";
+
+/* App, library, images, notifications */
+"Your library is empty" = "Tu biblioteca está vacía";
+"Tap the magnifying glass to find a manga, and the heart to save it." = "Pulsa la lupa para buscar un manga y toca el corazón para guardarlo.";
+"Library" = "Biblioteca";
+"Browse" = "Buscar";
+"Downloads" = "Descargas";
+"The page couldn't be loaded" = "No se pudo cargar la página";
+"Downloads finished" = "Descargas terminadas";
+"link" = "enlace";
+"Couldn't download %1$@: %2$@" = "No se pudo descargar %1$@: %2$@";
+
+/* Background downloads */
+"nothing pending" = "sin trabajo pendiente";
+"limited mode (~30 s): %@ must be listed in the Info.plist" = "modo limitado (~30 s): falta registrar %@ en el Info.plist";
+"Downloading chapters" = "Descargando capítulos";
+"waiting for the system (iOS 26)" = "esperando al sistema (iOS 26)";
+"limited mode (~30 s): %@" = "modo limitado (~30 s): %@";
+"limited mode (~30 s)" = "modo limitado (~30 s)";
+"1 chapter left" = "Queda 1 capítulo";
+"%ld chapters left" = "Quedan %ld capítulos";
+"system (iOS 26)" = "sistema (iOS 26)";
+"the system stopped the task; continuing in limited mode" = "el sistema cortó la tarea; sigue en modo limitado";
+
+/* Reader and browse */
+"Vertical (webtoon)" = "Vertical (webtoon)";
+"Pages (right → left)" = "Páginas (der → izq)";
+"Pages (left → right)" = "Páginas (izq → der)";
+"Retry" = "Reintentar";
+"This chapter has no pages." = "Este capítulo no tiene páginas.";
+"Mode" = "Modo";
+"Previous" = "Anterior";
+"Next" = "Siguiente";
+"Search manga" = "Buscar manga";
+"Source" = "Fuente";
+"No sources" = "Sin fuentes";
+"No sources are turned on. Turn them on in Settings." = "No hay fuentes activas. Actívalas en Ajustes.";
+"No results" = "Sin resultados";
+"No downloads" = "Sin descargas";
+"Swipe a chapter to the left and tap Download to read it offline." = "Desliza un capítulo hacia la izquierda y pulsa Descargar para leerlo sin conexión.";
+"%ld selected" = "%ld seleccionados";
+"Select…" = "Seleccionar…";
+"Delete all" = "Borrar todo";
+"Options" = "Opciones";
+"Cancel" = "Cancelar";
+"All" = "Todos";
+"None" = "Ninguno";
+"Select" = "Seleccionar";
+"Delete (%ld)" = "Borrar (%ld)";
+"Delete all downloads?" = "¿Borrar todas las descargas?";
+"Delete %ld downloaded chapters?" = "¿Borrar %ld capítulos descargados?";
+"Delete %ld" = "Borrar %ld";
+"In progress" = "En curso";
+"Cancel all" = "Cancelar todo";
+"Background: %@" = "Segundo plano: %@";
+"Downloaded" = "Descargados";
+"Space used: %@" = "Espacio usado: %@";
+"Delete" = "Borrar";
+"Chapters (%ld)" = "Capítulos (%ld)";
+"Offline: only downloaded chapters are shown." = "Sin conexión: solo se muestran los capítulos descargados.";
+"Download %ld chapters?" = "¿Descargar %ld capítulos?";
+"Download %ld" = "Descargar %ld";
+"They take up space on the iPhone and download two at a time." = "Ocupan espacio en el iPhone y se bajan de dos en dos.";
+"All pending" = "Todos los pendientes";
+"Unread only" = "Solo sin leer";
+"Download (%ld)" = "Descargar (%ld)";
+"Oldest first" = "Más antiguos primero";
+"Newest first" = "Más nuevos primero";
+"Choose chapters…" = "Elegir capítulos…";
+"Download all pending" = "Descargar todos los pendientes";
+"Download the next %ld unread" = "Descargar los próximos %ld sin leer";
+"Download" = "Descargar";
+"Language" = "Idioma";
+"No chapters available." = "No hay capítulos disponibles.";
+"From here" = "Desde aquí";
+"Import from a link" = "Importar desde un enlace";
+"Import" = "Importar";
+"Paste the https address of the source's .json file." = "Pega la dirección https del archivo .json de la fuente.";
+"Sources" = "Fuentes";
+"Replace the source?" = "¿Reemplazar la fuente?";
+"Replace" = "Reemplazar";
+"Sources that are turned off don't appear in Browse. What you already saved from them (library and downloads) is still available." = "Las fuentes desactivadas no aparecen en Buscar. Lo que ya guardaste de ellas (biblioteca y descargas) sigue disponible.";
+"Remove" = "Quitar";
+"From a file…" = "Desde un archivo…";
+"From a link…" = "Desde un enlace…";
+"From the clipboard" = "Desde el portapapeles";
+"Import source" = "Importar fuente";
+"Imported sources" = "Fuentes importadas";
+"A source is a .json file that describes how to read a manga API or website (format in the project's docs/SOURCES.md). Only import files from people you trust: the source decides which servers the app connects to." = "Una fuente es un archivo .json que describe cómo leer una API o una web de manga (formato en docs/SOURCES.md del proyecto). Importa solo archivos de personas de confianza: la fuente decide a qué servidores se conecta la app.";
+"Data saver" = "Ahorro de datos";
+"Images" = "Imágenes";
+"Compressed images: they use less data and downloads take less space, at slightly lower quality. Applies to chapters you open or download from now on." = "Imágenes comprimidas: gastan menos datos y las descargas ocupan menos espacio, con algo menos de calidad. Se aplica a los capítulos que abras o descargues desde ahora.";
+"Chapters at a time: %ld" = "Capítulos a la vez: %ld";
+"Downloaded chapters" = "Capítulos descargados";
+"Saved covers" = "Portadas guardadas";
+"Delete all downloads" = "Borrar todas las descargas";
+"Downloads and storage" = "Descargas y espacio";
+"More chapters at a time downloads faster but uses more data and battery." = "Más capítulos a la vez baja más rápido pero usa más red y batería.";
+"Version" = "Versión";
+"Licenses" = "Licencias";
+"About" = "Acerca de";
+"Open source under the MIT license. The app ships no content: each source decides what it shows." = "Código abierto con licencia MIT. La app no trae contenido: cada fuente decide qué muestra.";
+"That address isn't valid." = "Esa dirección no es válida.";
+"The clipboard is empty." = "El portapapeles está vacío.";
+"Source “%@” updated." = "Fuente «%@» actualizada.";
+"Source “%@” imported." = "Fuente «%@» importada.";

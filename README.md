@@ -1,51 +1,53 @@
 # MangaReader
 
-Lector de manga para iPhone y iPad, escrito en Swift/SwiftUI y compilable **desde Linux** con
+A manga reader for iPhone and iPad, written in Swift/SwiftUI and buildable **from Linux** with
 [xtool](https://github.com/xtool-org/xtool).
 
-- Biblioteca, lector vertical o por páginas, descargas para leer sin conexión (también en segundo
-  plano), idiomas de capítulo por manga y ahorro de datos.
-- **Fuentes importables:** un archivo JSON describe cómo leer una API o una web (selectores CSS y
-  expresiones regulares, sin código). Formato y ejemplos en [docs/FUENTES.md](docs/FUENTES.md).
-- Solo trae **MangaDex** incluida, a través de su API pública.
+- Library, vertical or paged reader, downloads for offline reading (also in the background),
+  per-manga chapter languages and data saver.
+- **Importable sources:** a JSON file describes how to read an API or a website (CSS selectors and
+  regular expressions, no code). Format and examples in [docs/SOURCES.md](docs/SOURCES.md).
+- Only **MangaDex** is built in, through its public API.
+- The interface is in English and Spanish, following the device language.
 
-> **La app no incluye ni aloja contenido.** Este repositorio no publica fuentes de sitios concretos:
-> cada persona es responsable de las fuentes que importa y de que el sitio permita ese uso.
+> **The app neither includes nor hosts any content.** This repository doesn't publish sources for
+> specific sites: each person is responsible for the sources they import and for the site allowing
+> that use.
 
-## Instalar
+## Install
 
-Cada versión publicada en [Releases](https://github.com/Xenoni/MangaReader/releases) trae un IPA
-**sin firmar**, `SHA256SUMS` y una atestación de origen de GitHub Actions. Se firma al instalarlo con
-tu Apple ID, por ejemplo con:
+Every version published under [Releases](https://github.com/Xenoni/MangaReader/releases) ships an
+**unsigned** IPA, `SHA256SUMS` and a GitHub Actions provenance attestation. It's signed with your
+Apple ID when you install it, for example with:
 
-- **SideStore:** instala desde el propio iPhone y renueva la firma en segundo plano cada 7 días.
-- **AltStore:** igual, renovando desde AltServer en un ordenador de la misma red.
-- **xtool:** `xtool install MangaReader-vX.Y.Z.ipa` con el iPhone conectado por USB.
+- **SideStore:** installs from the iPhone itself and renews the signature in the background every 7 days.
+- **AltStore:** the same, renewing from AltServer on a computer on the same network.
+- **xtool:** `xtool install MangaReader-vX.Y.Z.ipa` with the iPhone connected over USB.
 
-Con un Apple ID gratuito la app caduca a los 7 días si no se renueva; tus datos se conservan al
-reinstalar encima. Antes de instalar, comprueba que el IPA es el publicado:
+With a free Apple ID the app expires after 7 days unless it's renewed; your data is kept when you
+reinstall over it. Before installing, check that the IPA is the published one:
 
 ```bash
 sha256sum -c SHA256SUMS
 gh attestation verify MangaReader-vX.Y.Z.ipa --repo Xenoni/MangaReader
 ```
 
-## Compilar
+## Build
 
-Desde Linux con xtool, o en macOS: [SETUP.md](SETUP.md). La lógica (`Sources/MangaCore`) se prueba
-en Linux sin iPhone:
+From Linux with xtool, or on macOS: see [SETUP.md](SETUP.md). The logic (`Sources/MangaCore`) is
+tested on Linux without an iPhone:
 
 ```bash
 swift test
 ```
 
-## Seguridad y contribuciones
+## Security and contributing
 
-- Avisos de seguridad: en privado, según [SECURITY.md](SECURITY.md).
-- Cómo contribuir: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Security reports: privately, as described in [SECURITY.md](SECURITY.md).
+- How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Licencia
+## License
 
-[MIT](LICENSE). Usa [SwiftSoup](https://github.com/scinfu/SwiftSoup) (MIT); ver
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). La app muestra ambas licencias en
-**Ajustes › Acerca de**.
+[MIT](LICENSE). Uses [SwiftSoup](https://github.com/scinfu/SwiftSoup) (MIT); see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The app shows both licenses under
+**Settings › About**.

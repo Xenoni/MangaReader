@@ -3,23 +3,23 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Piezas de red que comparten las fuentes importadas (JSON y HTML).
+/// Network pieces shared by imported sources (JSON and HTML).
 enum SourceHTTP {
-    /// Identificador de capítulo único en toda la app. Muchas webs numeran los capítulos por manga
-    /// ("c3"), así que sin el manga delante dos mangas distintos chocarían al guardar descargas.
+    /// Chapter identifier unique across the app. Many sites number chapters per manga
+    /// ("c3"), so without the manga in front, two different mangas would clash when saving downloads.
     static func chapterID(raw: String, mangaID: String) -> String {
         "\(mangaID)::\(raw)"
     }
 
-    /// Identificador tal como lo conoce la web (quita el prefijo del manga, si lo tiene).
-    /// Los capítulos guardados con versiones anteriores no llevan prefijo y quedan igual.
+    /// The identifier as the site knows it (drops the manga prefix, if any).
+    /// Chapters saved by earlier versions have no prefix and stay as they are.
     static func rawChapterID(_ id: String, mangaID: String) -> String {
         let prefix = "\(mangaID)::"
         return id.hasPrefix(prefix) ? String(id.dropFirst(prefix.count)) : id
     }
 
-    /// Para ids compuestos como `49/mi-serie`: además de `{idRaw}`, deja usar `{idRaw.1}` (lo que va antes
-    /// de la primera barra), `{idRaw.2}`, etc. Lo mismo para `{id}`, `{mangaID}` y `{mangaIDRaw}`.
+    /// For compound ids like `49/my-series`: besides `{idRaw}`, allows `{idRaw.1}` (what comes before
+    /// the first slash), `{idRaw.2}`, etc. The same for `{id}`, `{mangaID}` and `{mangaIDRaw}`.
     static func addingSegments(to variables: [String: String]) -> [String: String] {
         var result = variables
         for name in ["id", "idRaw", "mangaID", "mangaIDRaw"] {
@@ -32,12 +32,12 @@ enum SourceHTTP {
         return result
     }
 
-    /// Intentos totales cuando la web contesta 429 («demasiadas peticiones»).
+    /// Total attempts when the site answers 429 ("too many requests").
     static let maxRateLimitAttempts = 3
 
-    /// Envía la petición y falla con `.timeout` si no termina a tiempo (tiempo total, no entre datos).
-    /// Si la web contesta 429, espera lo que pide (`Retry-After`) o un poco más en cada intento, y todas las
-    /// demás peticiones a ese sitio esperan también, para no seguir empeorándolo.
+    /// Sends the request and fails with `.timeout` if it doesn't finish in time (total time, not between bytes).
+    /// If the site answers 429, waits as asked (`Retry-After`) or a little longer on each attempt, and every
+    /// other request to that site waits too, so as not to make things worse.
     static func send(
         _ request: URLRequest,
         client: HTTPClient,
@@ -57,8 +57,8 @@ enum SourceHTTP {
         }
     }
 
-    /// Segundos que hay que esperar tras un 429: lo que diga `Retry-After` (entre 1 y 10) o, si no dice nada,
-    /// 2 s en el primer intento, 4 s en el segundo…
+    /// Seconds to wait after a 429: what `Retry-After` says (between 1 and 10) or, if it says nothing,
+    /// 2 s on the first attempt, 4 s on the second…
     static func retryDelay(after response: HTTPURLResponse, attempt: Int) -> TimeInterval {
         if let header = response.value(forHTTPHeaderField: "Retry-After"), let seconds = Double(header) {
             return min(max(seconds, 1), 10)
@@ -71,8 +71,8 @@ enum SourceHTTP {
         client: HTTPClient,
         timeout: TimeInterval
     ) async throws -> (Data, URLResponse) {
-        // Además de la cuenta atrás de abajo, se lo pedimos a la propia petición: así termina aunque la
-        // conexión esté atascada y no responda a la cancelación.
+        // Besides the countdown below, the request itself gets the timeout: that way it ends even if the
+        // connection is stuck and doesn't respond to cancellation.
         var request = request
         request.timeoutInterval = timeout
         let limited = request
@@ -94,7 +94,7 @@ enum SourceHTTP {
         }
     }
 
-    /// Une con `baseURL` si es relativa y acepta solo https.
+    /// Joins with `baseURL` if relative, and only accepts https.
     static func absoluteURL(_ text: String, baseURL: String) -> URL? {
         var value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !value.lowercased().hasPrefix("http") {
@@ -102,7 +102,7 @@ enum SourceHTTP {
             while base.hasSuffix("/") { base.removeLast() }
             value = base + (value.hasPrefix("/") ? value : "/" + value)
         }
-        // Los corchetes y espacios sin codificar rompen URL(string:) en algunas versiones.
+        // Unencoded brackets and spaces break URL(string:) on some versions.
         value = value
             .replacingOccurrences(of: " ", with: "%20")
             .replacingOccurrences(of: "[", with: "%5B")
@@ -114,7 +114,7 @@ enum SourceHTTP {
     }
 }
 
-/// Pausa por sitio: cuando una web contesta 429, las peticiones siguientes a ese mismo sitio esperan.
+/// Per-site pause: when a site answers 429, the following requests to that same site wait.
 actor HostCooldown {
     static let shared = HostCooldown()
 

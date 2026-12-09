@@ -3,11 +3,11 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Un capítulo guardado en el dispositivo para leerlo sin conexión.
+/// A chapter saved on the device to read offline.
 public struct DownloadedChapter: Codable, Hashable, Identifiable, Sendable {
     public var manga: Manga
     public var chapter: Chapter
-    /// Nombres de archivo de las páginas, en orden de lectura.
+    /// File names of the pages, in reading order.
     public var files: [String]
     public var sizeBytes: Int64
     public var downloadedAt: Date
@@ -30,25 +30,24 @@ public struct DownloadedChapter: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Guarda capítulos en disco. Cada capítulo vive en su propia carpeta:
+/// Saves chapters to disk. Each chapter lives in its own folder:
 ///
-///     <root>/<fuente>_<capítulo>/0001.jpg, 0002.jpg, ..., meta.json
+///     <root>/<source>_<chapter>/0001.jpg, 0002.jpg, ..., meta.json
 ///
-/// La descarga se hace primero en una carpeta temporal (`.partial-...`) y solo se
-/// mueve a su sitio definitivo cuando TODAS las páginas llegaron bien. Así un corte
-/// de red nunca deja un capítulo a medias marcado como descargado.
+/// A download goes into a temporary folder (`.partial-...`) first, and only moves to its final
+/// place when ALL pages arrived. A dropped connection never leaves a half chapter marked as downloaded.
 public actor DownloadStore {
     private let root: URL
     private let client: HTTPClient
     private let maxConcurrent: Int
     private let retryDelay: TimeInterval
-    /// Índice en memoria. Clave: nombre de la carpeta del capítulo.
+    /// In-memory index. Key: the chapter's folder name.
     private var catalog: [String: DownloadedChapter] = [:]
     private var loaded = false
 
     /// - Parameters:
-    ///   - maxConcurrent: páginas que se bajan a la vez dentro de un capítulo.
-    ///   - retryDelay: espera base entre reintentos de una página que falló por la red (0 = sin espera).
+    ///   - maxConcurrent: pages downloaded at the same time within a chapter.
+    ///   - retryDelay: base wait between retries of a page that failed on the network (0 = no wait).
     public init(
         root: URL,
         client: HTTPClient = URLSessionClient(),
@@ -61,14 +60,14 @@ public actor DownloadStore {
         self.retryDelay = max(0, retryDelay)
     }
 
-    /// Carpeta por defecto: Application Support de la app (no aparece en Archivos).
+    /// Default folder: the app's Application Support (not shown in Files).
     public static func defaultRoot() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return base.appendingPathComponent("Downloads", isDirectory: true)
     }
 
-    // MARK: - Consulta
+    // MARK: - Lookup
 
     public func all() -> [DownloadedChapter] {
         loadIfNeeded()
@@ -83,8 +82,7 @@ public actor DownloadStore {
         return catalog[Self.folderName(sourceID: manga.sourceID, chapterID: chapter.id)] != nil
     }
 
-    /// Páginas locales (URLs de archivo) o `nil` si el capítulo no está descargado
-    /// o falta algún archivo.
+    /// Local pages (file URLs), or `nil` if the chapter isn't downloaded or a file is missing.
     public func localPages(for chapter: Chapter, of manga: Manga) -> [Page]? {
         loadIfNeeded()
         let name = Self.folderName(sourceID: manga.sourceID, chapterID: chapter.id)
@@ -105,10 +103,10 @@ public actor DownloadStore {
         return catalog.values.reduce(0) { $0 + $1.sizeBytes }
     }
 
-    // MARK: - Descarga
+    // MARK: - Downloading
 
-    /// Descarga todas las páginas del capítulo. Si ya estaba descargado, no hace nada.
-    /// - Parameter progress: se llama con (páginas descargadas, total) tras cada página.
+    /// Downloads every page of the chapter. Does nothing if it's already downloaded.
+    /// - Parameter progress: called with (pages downloaded, total) after each page.
     public func download(
         chapter: Chapter,
         manga: Manga,
@@ -134,8 +132,8 @@ public actor DownloadStore {
             var totalBytes: Int64 = 0
             var done = 0
 
-            // Siempre hay `limit` páginas en vuelo: en cuanto termina una, empieza la siguiente.
-            // (Antes se esperaba a que terminara toda la tanda, y una página lenta frenaba a las demás.)
+            // There are always `limit` pages in flight: as soon as one finishes, the next one starts
+            // (waiting for a whole batch let one slow page hold up the others).
             try await withThrowingTaskGroup(of: (Int, String, Int64).self, returning: Void.self) { group in
                 var next = 0
                 func start(_ position: Int) {
@@ -184,7 +182,7 @@ public actor DownloadStore {
         }
     }
 
-    // MARK: - Borrado
+    // MARK: - Deleting
 
     public func delete(_ chapter: Chapter, of manga: Manga) {
         remove(folderName: Self.folderName(sourceID: manga.sourceID, chapterID: chapter.id))
@@ -207,12 +205,12 @@ public actor DownloadStore {
         catalog[folderName] = nil
     }
 
-    // MARK: - Interno
+    // MARK: - Internals
 
     private func prepareRoot() throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         #if canImport(Darwin)
-        // Las descargas se pueden volver a bajar: no tienen por qué ir al respaldo de iCloud.
+        // Downloads can be fetched again: they don't need to go into the iCloud backup.
         var folder = root
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
@@ -229,7 +227,7 @@ public actor DownloadStore {
         }
         let decoder = Self.makeDecoder()
         for entry in entries {
-            // Restos de una descarga interrumpida: se borran.
+            // Leftovers of an interrupted download: delete them.
             if entry.lastPathComponent.hasPrefix(".partial-") {
                 try? fm.removeItem(at: entry)
                 continue
@@ -258,8 +256,8 @@ public actor DownloadStore {
         return decoder
     }
 
-    /// Baja una página y la guarda en `directory`. Devuelve (posición, nombre de archivo, bytes).
-    /// Si falla por la red o por un error temporal del servidor, la reintenta hasta 2 veces.
+    /// Downloads a page and saves it in `directory`. Returns (position, file name, bytes).
+    /// Retries up to twice if it fails on the network or with a temporary server error.
     private static func fetchPage(
         _ page: Page,
         position: Int,
@@ -283,12 +281,12 @@ public actor DownloadStore {
         }
     }
 
-    /// Errores que merece la pena reintentar: de red, 429 y 5xx. Un 403 o un 404 no cambian al repetir.
+    /// Errors worth retrying: network, 429 and 5xx. A 403 or a 404 won't change on a retry.
     static func isRetryable(_ error: Error) -> Bool {
         if let source = error as? SourceError {
             switch source {
             case .badStatus(let code): return code == 429 || code >= 500
-            case .notFound: return true   // respuesta vacía
+            case .notFound: return true   // empty response
             default: return false
             }
         }
@@ -306,7 +304,7 @@ public actor DownloadStore {
         for (field, value) in page.headers {
             request.setValue(value, forHTTPHeaderField: field)
         }
-        // Sin esto, una imagen que se queda colgada pararía todo el capítulo durante minutos.
+        // Without this, one stuck image would hold up the whole chapter for minutes.
         request.timeoutInterval = 30
 
         let (data, response) = try await client.data(for: request)

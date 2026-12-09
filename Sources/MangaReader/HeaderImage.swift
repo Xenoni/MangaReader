@@ -3,14 +3,14 @@ import SwiftUI
 import UIKit
 import MangaCore
 
-/// Estado de una imagen que se está pidiendo a internet.
+/// State of an image being fetched from the internet.
 enum HeaderImagePhase {
     case loading
     case loaded(UIImage)
     case failed
 }
 
-/// Imágenes ya bajadas, para no repetir la petición al volver a verlas.
+/// Images already downloaded, so coming back to them doesn't repeat the request.
 enum HeaderImageCache {
     static let shared: NSCache<NSURL, UIImage> = {
         let cache = NSCache<NSURL, UIImage>()
@@ -19,13 +19,13 @@ enum HeaderImageCache {
     }()
 }
 
-/// Imagen de internet que se pide con cabeceras propias (por ejemplo `Referer`), cosa que
-/// `AsyncImage` no permite. Se usa para todas las fuentes (con o sin cabeceras): reintenta si el servidor
-/// limita las peticiones y recuerda en memoria lo ya bajado.
+/// An internet image requested with custom headers (for example `Referer`), which `AsyncImage`
+/// can't do. Used for every source (with or without headers): it retries when the server
+/// rate-limits, and keeps what it downloaded in memory.
 struct HeaderImage<Content: View>: View {
     let url: URL?
     let headers: [String: String]
-    /// Tamaño máximo al decodificar (página o portada).
+    /// Maximum size when decoding (page or cover).
     let target: ImageLimits.Target
     let content: (HeaderImagePhase) -> Content
 
@@ -41,7 +41,7 @@ struct HeaderImage<Content: View>: View {
         self.headers = headers
         self.target = target
         self.content = content
-        // Si la imagen ya está en memoria se ve desde el primer cuadro, sin parpadeo de «cargando».
+        // If the image is already in memory it shows from the first frame, without a "loading" flicker.
         if let url, let cached = HeaderImageCache.shared.object(forKey: url as NSURL) {
             _phase = State(initialValue: .loaded(cached))
         } else {
@@ -54,8 +54,8 @@ struct HeaderImage<Content: View>: View {
             .task(id: url) { await load() }
     }
 
-    /// Cuánto esperar antes de reintentar: si el servidor limita las peticiones (429) se respeta su
-    /// `Retry-After` (entre 1 y 8 s) o se espera 1,5 s más en cada intento; con otros fallos, algo menos.
+    /// How long to wait before retrying: if the server rate-limits (429), its `Retry-After` is honoured
+    /// (between 1 and 8 s), or 1.5 s more on each attempt; a bit less for other failures.
     private static func delay(after response: HTTPURLResponse, attempt: Int) -> UInt64 {
         var seconds = 0.7 * Double(attempt + 1)
         if response.statusCode == 429 {
@@ -86,8 +86,8 @@ struct HeaderImage<Content: View>: View {
             request.setValue(value, forHTTPHeaderField: field)
         }
 
-        // Hasta 4 intentos: si el servidor limita las peticiones o la red falla un momento, la portada
-        // no se queda en blanco hasta que la vista se vuelva a crear.
+        // Up to 4 attempts: if the server rate-limits or the network drops for a moment, the cover
+        // doesn't stay blank until the view is recreated.
         let attempts = 4
         for attempt in 0..<attempts {
             let isLast = attempt == attempts - 1
@@ -102,8 +102,8 @@ struct HeaderImage<Content: View>: View {
                     phase = .failed
                     return
                 }
-                // Se decodifica fuera del hilo principal para que el desplazamiento no se trabe, y con
-                // límite de píxeles: una imagen con dimensiones absurdas se rechaza en vez de cerrar la app.
+                // Decoded off the main thread so scrolling doesn't stutter, and with a pixel limit:
+                // an image with absurd dimensions is rejected instead of crashing the app.
                 let target = self.target
                 let image = await Task.detached(priority: .userInitiated) {
                     ImageDecoder.image(data: data, target: target)
@@ -116,7 +116,7 @@ struct HeaderImage<Content: View>: View {
                 phase = .loaded(image)
                 return
             } catch {
-                // Si se canceló porque la vista desapareció, no se marca como error ni se reintenta.
+                // If it was cancelled because the view went away, it isn't marked as an error or retried.
                 if error is CancellationError || (error as? URLError)?.code == .cancelled { return }
                 if isLast {
                     phase = .failed
