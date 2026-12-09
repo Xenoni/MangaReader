@@ -1,0 +1,30 @@
+{
+  "id": "mangareader-demo",
+  "name": "MangaReader demo",
+  "version": 1,
+  "type": "json",
+  "baseURL": "https://raw.githubusercontent.com/Xenoni/MangaReader/main/docs/demo",
+  "popular": {
+    "url": "/popular.json",
+    "list": "manga",
+    "id": "id",
+    "title": "title",
+    "cover": "cover",
+    "summary": "summary",
+    "status": "status"
+  },
+  "chapters": {
+    "url": "/chapters/{id}.json",
+    "list": "chapters",
+    "id": "id",
+    "number": "number",
+    "title": "title",
+    "date": "date",
+    "order": "asc"
+  },
+  "pages": {
+    "url": "/pages.json",
+    "list": "pages",
+    "page": "."
+  }
+}

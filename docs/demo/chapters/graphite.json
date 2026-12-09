@@ -1,0 +1,28 @@
+{
+  "chapters": [
+    {
+      "id": "c1",
+      "number": 1,
+      "title": "Sketchbook",
+      "date": "2026-01-15T12:00:00Z"
+    },
+    {
+      "id": "c2",
+      "number": 2,
+      "title": "Eraser Marks",
+      "date": "2026-02-15T12:00:00Z"
+    },
+    {
+      "id": "c3",
+      "number": 3,
+      "title": "Shading",
+      "date": "2026-03-15T12:00:00Z"
+    },
+    {
+      "id": "c4",
+      "number": 4,
+      "title": "Final Line",
+      "date": "2026-04-15T12:00:00Z"
+    }
+  ]
+}
