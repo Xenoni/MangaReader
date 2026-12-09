@@ -20,7 +20,7 @@ struct CoverImage: View {
             } else {
                 // Siempre con HeaderImage (aunque la fuente no pida cabeceras): reintenta si el servidor
                 // limita las peticiones y recuerda las imágenes ya bajadas.
-                HeaderImage(url: manga.coverURL, headers: app.imageHeaders(for: manga)) { phase in
+                HeaderImage(url: manga.coverURL, headers: app.imageHeaders(for: manga), target: ImageLimits.cover) { phase in
                     switch phase {
                     case .loaded(let image):
                         Image(uiImage: image).resizable().scaledToFill()
@@ -43,9 +43,8 @@ struct CoverImage: View {
             localImage = nil
             return
         }
-        let path = url.path
         let image = await Task.detached(priority: .userInitiated) {
-            UIImage(contentsOfFile: path)
+            ImageDecoder.image(contentsOf: url, target: ImageLimits.cover)
         }.value
         localImage = image
     }

@@ -126,7 +126,8 @@ Importa solo archivos de gente de confianza: la fuente decide a qué servidores 
 
 - **Lo que sí puede:** conectarse a cualquier servidor https que elija su autor. Ese servidor ve tu dirección IP y qué buscas o lees con esa fuente, igual que si visitaras su web.
 - **Lo que no puede:** ejecutar código (no hay JavaScript ni WebView), leer tus archivos ni los de la app, usar direcciones que no sean https, ni ver lo que haces con otras fuentes.
-- Importar un archivo con el mismo `id` que una fuente que ya tienes **la reemplaza**. Si no esperabas una actualización, revisa el archivo antes.
+- Importar un archivo con el mismo `id` que una fuente que ya tienes la **reemplaza**, pero la app pide confirmación antes y avisa si la versión nueva se conecta a servidores distintos.
+- La app **no usa cookies**: no las guarda ni las envía, así que un sitio no puede seguirte de una fuente a otra. Si un sitio solo funciona con cookies, no servirá (la prueba con `curl` de arriba tampoco las usa).
 
 Al importar, la app rechaza lo que podría usarse para dañarla:
 
@@ -136,4 +137,4 @@ Al importar, la app rechaza lo que podría usarse para dañarla:
 | `headers` e `imageHeaders` | 10 cada uno; nombres HTTP válidos; valores de hasta 1000 caracteres sin saltos de línea. No se permiten `Cookie`, `Authorization`, `Proxy-Authorization`, `Host`, `Connection`, `Content-Length`, `Transfer-Encoding`, `Upgrade`, `TE`, `Keep-Alive` ni `Expect` |
 | Expresiones regulares | 300 caracteres. No se admite un grupo con repetición que a su vez se repita sin límite, como `(a+)+` o `(?:.*,)*`, porque puede bloquear la app en algunas páginas: usa `[^,]*` o similar |
 
-Y al usarla, la app descarta respuestas demasiado grandes: 16 MB por página HTML o respuesta JSON, 32 MB por imagen de capítulo y 8 MB por portada.
+Y al usarla, la app descarta respuestas demasiado grandes: 16 MB por página HTML o respuesta JSON, 32 MB por imagen de capítulo y 8 MB por portada. Las imágenes se miden antes de decodificarlas: se rechazan las de más de 200 megapíxeles o de más de 100 000 px de lado, y las grandes se reducen (páginas a 2048 px de ancho y 48 MP como mucho; portadas a 800 px y 2 MP), así que las tiras verticales largas se siguen leyendo bien.

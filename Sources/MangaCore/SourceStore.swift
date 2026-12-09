@@ -36,21 +36,23 @@ public struct SourceStore: Sendable {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    /// Valida y guarda una fuente. Si ya había otra con el mismo `id`, la reemplaza (actualización).
+    /// Valida y guarda una fuente. Si ya había otra con el mismo `id`, la reemplaza sin preguntar:
+    /// la app usa `prepare` + `save` para pedir confirmación antes.
     @discardableResult
     public func add(_ data: Data) throws -> SourceDefinition {
-        let definition = try SourceDefinition.decode(data)
-        // Las que ya vienen en la app se activan en Ajustes; importarlas encima solo confundiría.
-        guard !BuiltInSources.ids.contains(definition.id) else {
-            throw SourceDefinitionError.reservedID(definition.id)
-        }
+        try save(try prepare(data))
+    }
+
+    /// Guarda una fuente ya validada con `prepare` (reemplaza la que tenga su mismo `id`).
+    @discardableResult
+    public func save(_ pending: SourceImport) throws -> SourceDefinition {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try data.write(to: file(for: definition.id), options: .atomic)
+            try pending.data.write(to: file(for: pending.definition.id), options: .atomic)
         } catch {
             throw SourceDefinitionError.cannotSave(error.localizedDescription)
         }
-        return definition
+        return pending.definition
     }
 
     /// Borra los archivos de fuentes importadas que luego pasaron a venir incluidas en la app.

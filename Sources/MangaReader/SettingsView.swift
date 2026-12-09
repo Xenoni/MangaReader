@@ -16,6 +16,8 @@ struct SettingsView: View {
     @State private var linkText = ""
     /// Resultado de la última importación (éxito o error), mostrado en una alerta.
     @State private var importMessage: String?
+    /// Fuente que reemplazaría a otra que ya tienes: espera a que lo confirmes.
+    @State private var pendingImport: SourceImport?
 
     var body: some View {
         NavigationStack {
@@ -27,7 +29,9 @@ struct SettingsView: View {
                 aboutSection
             }
             .navigationTitle("Ajustes")
-            .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.json]) { result in
+            // No solo `.json`: al descargarlo (por ejemplo desde GitHub en Safari) suele guardarse como texto, o
+            // como `.json.txt`, y saldría en gris. El contenido se valida igual al importar.
+            .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.json, .text, .data]) { result in
                 importFile(result)
             }
             .alert("Importar desde un enlace", isPresented: $askingForLink) {
@@ -46,6 +50,19 @@ struct SettingsView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(importMessage ?? "")
+            }
+            .alert(
+                "¿Reemplazar la fuente?",
+                isPresented: Binding(
+                    get: { pendingImport != nil },
+                    set: { if !$0 { pendingImport = nil } }
+                ),
+                presenting: pendingImport
+            ) { pending in
+                Button("Reemplazar", role: .destructive) { finishImport(pending, delayed: true) }
+                Button("Cancelar", role: .cancel) {}
+            } message: { pending in
+                Text(pending.replacementSummary)
             }
             .task(id: app.downloadedIDs) { await reloadSizes() }
             .confirmationDialog(
@@ -212,9 +229,11 @@ struct SettingsView: View {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             do {
+                // Antes de leerlo: si se elige por error un archivo enorme, no se carga en memoria.
+                let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                guard size <= SourceDefinition.maxFileSize else { throw SourceDefinitionError.tooLarge }
                 let data = try Data(contentsOf: url)
-                let definition = try app.importSource(data: data)
-                importMessage = "Fuente «\(definition.name)» importada."
+                handle(try app.prepareImport(data: data))
             } catch {
                 importMessage = error.localizedDescription
             }
@@ -229,8 +248,7 @@ struct SettingsView: View {
         }
         Task {
             do {
-                let definition = try await app.importSource(from: url)
-                importMessage = "Fuente «\(definition.name)» importada."
+                handle(try await app.prepareImport(from: url))
             } catch {
                 importMessage = error.localizedDescription
             }
@@ -243,10 +261,40 @@ struct SettingsView: View {
             return
         }
         do {
-            let definition = try app.importSource(data: data)
-            importMessage = "Fuente «\(definition.name)» importada."
+            handle(try app.prepareImport(data: data))
         } catch {
             importMessage = error.localizedDescription
+        }
+    }
+
+    /// Guarda la fuente, o pide confirmación si reemplazaría a otra que ya tienes.
+    private func handle(_ pending: SourceImport) {
+        if pending.needsConfirmation {
+            pendingImport = pending
+        } else {
+            finishImport(pending, delayed: false)
+        }
+    }
+
+    /// - Parameter delayed: al venir del aviso de confirmación, el mensaje espera a que ese aviso se
+    ///   cierre (SwiftUI no muestra una alerta mientras otra se está cerrando).
+    private func finishImport(_ pending: SourceImport, delayed: Bool) {
+        let message: String
+        do {
+            let definition = try app.confirmImport(pending)
+            message = pending.needsConfirmation
+                ? "Fuente «\(definition.name)» actualizada."
+                : "Fuente «\(definition.name)» importada."
+        } catch {
+            message = error.localizedDescription
+        }
+        guard delayed else {
+            importMessage = message
+            return
+        }
+        Task {
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            importMessage = message
         }
     }
 

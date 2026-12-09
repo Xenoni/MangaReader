@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import UIKit
+import MangaCore
 
 /// Estado de una imagen que se está pidiendo a internet.
 enum HeaderImagePhase {
@@ -24,6 +25,8 @@ enum HeaderImageCache {
 struct HeaderImage<Content: View>: View {
     let url: URL?
     let headers: [String: String]
+    /// Tamaño máximo al decodificar (página o portada).
+    let target: ImageLimits.Target
     let content: (HeaderImagePhase) -> Content
 
     @State private var phase: HeaderImagePhase
@@ -31,10 +34,12 @@ struct HeaderImage<Content: View>: View {
     init(
         url: URL?,
         headers: [String: String],
+        target: ImageLimits.Target = ImageLimits.page,
         @ViewBuilder content: @escaping (HeaderImagePhase) -> Content
     ) {
         self.url = url
         self.headers = headers
+        self.target = target
         self.content = content
         // Si la imagen ya está en memoria se ve desde el primer cuadro, sin parpadeo de «cargando».
         if let url, let cached = HeaderImageCache.shared.object(forKey: url as NSURL) {
@@ -87,7 +92,7 @@ struct HeaderImage<Content: View>: View {
         for attempt in 0..<attempts {
             let isLast = attempt == attempts - 1
             do {
-                let (data, response) = try await URLSession.shared.data(for: request)
+                let (data, response) = try await URLSession.cookieless.data(for: request)
                 if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                     let temporary = http.statusCode == 429 || http.statusCode >= 500
                     if temporary, !isLast {
@@ -97,15 +102,17 @@ struct HeaderImage<Content: View>: View {
                     phase = .failed
                     return
                 }
-                // Se decodifica fuera del hilo principal para que el desplazamiento no se trabe.
+                // Se decodifica fuera del hilo principal para que el desplazamiento no se trabe, y con
+                // límite de píxeles: una imagen con dimensiones absurdas se rechaza en vez de cerrar la app.
+                let target = self.target
                 let image = await Task.detached(priority: .userInitiated) {
-                    UIImage(data: data)?.preparingForDisplay() ?? UIImage(data: data)
+                    ImageDecoder.image(data: data, target: target)
                 }.value
                 guard let image else {
                     phase = .failed
                     return
                 }
-                HeaderImageCache.shared.setObject(image, forKey: url as NSURL, cost: data.count)
+                HeaderImageCache.shared.setObject(image, forKey: url as NSURL, cost: ImageDecoder.cost(of: image))
                 phase = .loaded(image)
                 return
             } catch {

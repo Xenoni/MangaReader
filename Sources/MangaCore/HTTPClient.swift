@@ -12,7 +12,7 @@ public protocol HTTPClient: Sendable {
 public struct URLSessionClient: HTTPClient {
     private let session: URLSession
 
-    public init(session: URLSession = .shared) {
+    public init(session: URLSession = .cookieless) {
         self.session = session
     }
 
@@ -26,11 +26,31 @@ extension URLSessionClient {
     /// de las imágenes para que unas peticiones atascadas no bloqueen a las otras, y limita las conexiones
     /// a un mismo sitio para no parecer un ataque (varias webs frenan o cortan al que pide demasiado de golpe).
     public static let sources: URLSessionClient = {
-        let configuration = URLSessionConfiguration.default
+        let configuration = URLSessionConfiguration.cookieless()
         configuration.httpMaximumConnectionsPerHost = 3
         configuration.timeoutIntervalForRequest = 20
         return URLSessionClient(session: URLSession(configuration: configuration))
     }()
+}
+
+public extension URLSessionConfiguration {
+    /// Configuración sin cookies: no se guardan ni se envían. Con cookies compartidas, un sitio podría
+    /// dejar una que luego viajara en las peticiones de otra fuente al mismo dominio, y seguirte de una
+    /// fuente a otra. Las fuentes no tienen sesión de usuario, así que no las necesitan (la prueba con
+    /// `curl` de docs/FUENTES.md tampoco las usa).
+    static func cookieless() -> URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.default
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        return configuration
+    }
+}
+
+public extension URLSession {
+    /// Sesión compartida sin cookies, en lugar de `URLSession.shared`. La usan las imágenes, las
+    /// descargas y la importación de fuentes.
+    static let cookieless = URLSession(configuration: .cookieless())
 }
 
 public enum SourceError: Error, Equatable {

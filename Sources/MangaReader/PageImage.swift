@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import UIKit
+import MangaCore
 
 /// Muestra una página del lector, venga de internet o de un archivo descargado.
 struct PageImage: View {
@@ -62,9 +63,9 @@ struct PageImage: View {
     private func loadLocal() async {
         localImage = nil
         localFailed = false
-        let path = url.path
+        let file = url
         let image = await Task.detached(priority: .userInitiated) {
-            UIImage(contentsOfFile: path)
+            ImageDecoder.image(contentsOf: file, target: ImageLimits.page)
         }.value
         if let image {
             localImage = image

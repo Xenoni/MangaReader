@@ -107,18 +107,14 @@ final class AppModel: ObservableObject {
 
     // MARK: - Fuentes importadas
 
-    /// Importa una fuente desde el contenido de un archivo .json.
-    @discardableResult
-    func importSource(data: Data) throws -> SourceDefinition {
-        let definition = try sourceStore.add(data)
-        customSources = sourceStore.list()
-        rebuildRegistry()
-        return definition
+    /// Lee y valida una fuente sin guardarla. Si reemplazaría a otra (`needsConfirmation`), la interfaz
+    /// pregunta antes de llamar a `confirmImport`.
+    func prepareImport(data: Data) throws -> SourceImport {
+        try sourceStore.prepare(data)
     }
 
-    /// Descarga una definición desde un enlace https e importa la fuente.
-    @discardableResult
-    func importSource(from url: URL) async throws -> SourceDefinition {
+    /// Descarga una definición desde un enlace https y la valida, sin guardarla.
+    func prepareImport(from url: URL) async throws -> SourceImport {
         guard url.scheme?.lowercased() == "https" else {
             throw SourceDefinitionError.insecureURL("enlace")
         }
@@ -128,7 +124,16 @@ final class AppModel: ObservableObject {
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw SourceError.badStatus(http.statusCode)
         }
-        return try importSource(data: data)
+        return try prepareImport(data: data)   // decode rechaza los archivos de más de 200 KB
+    }
+
+    /// Guarda una fuente ya validada (y confirmada, si reemplaza a otra).
+    @discardableResult
+    func confirmImport(_ pending: SourceImport) throws -> SourceDefinition {
+        let definition = try sourceStore.save(pending)
+        customSources = sourceStore.list()
+        rebuildRegistry()
+        return definition
     }
 
     /// Quita una fuente importada. Lo que guardaste de ella (biblioteca, descargas) se conserva,
