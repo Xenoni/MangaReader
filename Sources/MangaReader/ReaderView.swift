@@ -11,9 +11,9 @@ enum ReadingMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .webtoon: return "Vertical (webtoon)"
-        case .pagedRTL: return "Páginas (der → izq)"
-        case .pagedLTR: return "Páginas (izq → der)"
+        case .webtoon: return L("Vertical (webtoon)")
+        case .pagedRTL: return L("Pages (right → left)")
+        case .pagedLTR: return L("Pages (left → right)")
         }
     }
 }
@@ -23,7 +23,7 @@ struct ReaderView: View {
     @Environment(\.dismiss) private var dismiss
 
     let manga: Manga
-    /// Todos los capítulos en orden ascendente (para anterior / siguiente).
+    /// Every chapter in ascending order (for previous / next).
     let chapters: [Chapter]
 
     @State private var chapter: Chapter
@@ -68,7 +68,7 @@ struct ReaderView: View {
         .task(id: chapter.id) { await loadPages() }
     }
 
-    // MARK: - Contenido
+    // MARK: - Content
 
     @ViewBuilder
     private var content: some View {
@@ -79,12 +79,12 @@ struct ReaderView: View {
                 Text(errorMessage)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
-                Button("Reintentar") { Task { await loadPages() } }
+                Button(L("Retry")) { Task { await loadPages() } }
                     .buttonStyle(.borderedProminent)
             }
             .padding()
         } else if pages.isEmpty {
-            Text("Este capítulo no tiene páginas.").foregroundStyle(.white)
+            Text(L("This chapter has no pages.")).foregroundStyle(.white)
         } else {
             switch mode {
             case .webtoon:
@@ -124,7 +124,7 @@ struct ReaderView: View {
         }
     }
 
-    // MARK: - Controles
+    // MARK: - Controls
 
     private var controls: some View {
         VStack {
@@ -143,7 +143,7 @@ struct ReaderView: View {
 
                 Spacer()
 
-                Picker("Modo", selection: $modeRaw) {
+                Picker(L("Mode"), selection: $modeRaw) {
                     ForEach(ReadingMode.allCases) { mode in
                         Text(mode.label).tag(mode.rawValue)
                     }
@@ -157,7 +157,7 @@ struct ReaderView: View {
             Spacer()
 
             HStack {
-                Button("Anterior") {
+                Button(L("Previous")) {
                     if let previousChapter { chapter = previousChapter }
                 }
                 .disabled(previousChapter == nil)
@@ -171,7 +171,7 @@ struct ReaderView: View {
 
                 Spacer()
 
-                Button("Siguiente") {
+                Button(L("Next")) {
                     if let nextChapter { chapter = nextChapter }
                 }
                 .disabled(nextChapter == nil)
@@ -185,7 +185,7 @@ struct ReaderView: View {
         .transition(.opacity)
     }
 
-    // MARK: - Datos
+    // MARK: - Data
 
     private func loadPages() async {
         isLoading = true
@@ -213,10 +213,10 @@ struct ReaderView: View {
     }
 }
 
-/// Página con zoom y arrastre.
-/// - Pellizcar: ampliar hasta 4x (el zoom se mantiene al soltar).
-/// - Arrastrar: mover la página ampliada (solo si hay zoom; sin zoom, el gesto cambia de página).
-/// - Doble toque: alternar entre tamaño normal y 2.5x.
+/// A page with zoom and drag.
+/// - Pinch: zoom up to 4x (the zoom stays when you let go).
+/// - Drag: move the zoomed page (only when zoomed; otherwise the gesture turns the page).
+/// - Double tap: toggle between normal size and 2.5x.
 struct ZoomablePage: View {
     let url: URL
     var headers: [String: String] = [:]
@@ -234,8 +234,8 @@ struct ZoomablePage: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .scaleEffect(scale)
             .offset(offset)
-            // Con zoom, el arrastre mueve la imagen. Sin zoom se desactiva para que
-            // el TabView pueda pasar de página.
+            // When zoomed, dragging moves the image. Without zoom it's off so the
+            // TabView can turn the page.
             .gesture(drag(in: geo.size), including: scale > 1 ? .all : .subviews)
             .simultaneousGesture(magnify(in: geo.size))
             .onTapGesture(count: 2) {
@@ -281,7 +281,7 @@ struct ZoomablePage: View {
             }
     }
 
-    /// Limita el desplazamiento para que no se pueda sacar la página de la pantalla.
+    /// Limits the offset so the page can't be dragged off screen.
     private func clamped(_ value: CGSize, in size: CGSize) -> CGSize {
         let maxX = max(0, size.width * (scale - 1) / 2)
         let maxY = max(0, size.height * (scale - 1) / 2)

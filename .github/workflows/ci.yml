@@ -1,11 +1,10 @@
-# Pruebas, IPA sin firmar y publicación de versiones.
+# Tests, unsigned IPA and release publishing.
 #
-# Endurecimiento (igual que en indestructible-port-kit):
-#  - el token es de solo lectura salvo en el job «release», que es el único que escribe;
-#  - cada acción va fijada a un commit y cada herramienta descargada se comprueba con su SHA-256;
-#  - no se usa pull_request_target ni ningún secreto: los PR de otros no pueden tocar nada;
-#  - los datos que vienen de fuera (nombre de la etiqueta) pasan por variables de entorno, nunca
-#    se insertan directamente en un script.
+# Hardening (as in indestructible-port-kit):
+#  - the token is read-only except in the "release" job, the only one that writes;
+#  - every action is pinned to a commit and every downloaded tool is checked against its SHA-256;
+#  - no pull_request_target and no secrets: other people's PRs can't touch anything;
+#  - outside data (the tag name) goes through environment variables, never straight into a script.
 name: CI
 
 on:
@@ -23,20 +22,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # 1) Pruebas de la lógica (parsers, biblioteca) en Linux. Rápido y gratis.
+  # 1) Logic tests (parsers, library) on Linux. Fast and free.
   test:
     name: Tests (Linux)
     runs-on: ubuntu-24.04
-    # swift:6.0, fijada por digest para que una imagen cambiada no entre sin revisarla.
+    # swift:6.0, pinned by digest so a changed image can't slip in unreviewed.
     container: swift:6.0@sha256:646507d024af87c2539365aefdcf55ec045ea8b3dc53d05d468fe1908fe7f7c3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: swift test (solo las versiones de Package.resolved)
+      - name: swift test (only the versions in Package.resolved)
         run: swift test --force-resolved-versions
 
-  # 2) Secretos en todo el historial.
+  # 2) Secrets across the whole history.
   secrets:
     name: Secrets (gitleaks)
     runs-on: ubuntu-24.04
@@ -48,21 +47,21 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Instalar gitleaks (comprobado)
+      - name: Install gitleaks (verified)
         run: |
           archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           curl -fsSL -o "$RUNNER_TEMP/$archive" \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
           echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
-      - name: Revisar todos los commits
+      - name: Scan every commit
         run: '"$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --no-banner'
 
-  # 3) IPA sin firmar, compilado en macOS con XcodeGen + xcodebuild.
+  # 3) Unsigned IPA, built on macOS with XcodeGen + xcodebuild.
   build-ipa:
     name: IPA (macOS)
-    # macOS 26 trae Xcode 26 (SDK de iOS 26, Swift 6.2): con uno anterior se quedaría fuera el código de
-    # descargas en segundo plano, que va dentro de `#if compiler(>=6.2)`.
+    # macOS 26 ships Xcode 26 (iOS 26 SDK, Swift 6.2): an older one would leave out the background
+    # download code, which sits inside `#if compiler(>=6.2)`.
     runs-on: macos-26
     needs: test
     env:
@@ -77,13 +76,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Versión
+      - name: Version
         id: version
         run: |
           set -eu
           if [ "$REF_TYPE" = "tag" ]; then
             if ! printf '%s' "$REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-              echo "::error::las etiquetas de versión deben ser vX.Y.Z"
+              echo "::error::version tags must be vX.Y.Z"
               exit 1
             fi
             version="${REF_NAME#v}"
@@ -93,22 +92,22 @@ jobs:
           echo "marketing=$version" >> "$GITHUB_OUTPUT"
           echo "build=$RUN_NUMBER" >> "$GITHUB_OUTPUT"
 
-      - name: Instalar XcodeGen (comprobado)
+      - name: Install XcodeGen (verified)
         run: |
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
 
-      - name: Generar proyecto Xcode
+      - name: Generate the Xcode project
         run: |
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
-          # Mismas versiones de dependencias que en Package.resolved.
+          # Same dependency versions as in Package.resolved.
           pins="MangaReader.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
           mkdir -p "$pins"
           cp Package.resolved "$pins/Package.resolved"
 
-      - name: Compilar (archive sin firmar)
+      - name: Build (unsigned archive)
         env:
           MARKETING_VERSION: ${{ steps.version.outputs.marketing }}
           BUILD_NUMBER: ${{ steps.version.outputs.build }}
@@ -125,7 +124,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Comprobar el Info.plist del IPA
+      - name: Check the IPA's Info.plist and resources
         run: |
           set -eu
           app=$(find build/MangaReader.xcarchive/Products -maxdepth 3 -name '*.app' | head -1)
@@ -133,26 +132,31 @@ jobs:
           sdk=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$plist")
           bg=$(/usr/libexec/PlistBuddy -c 'Print :BGTaskSchedulerPermittedIdentifiers:0' "$plist")
           icon=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$plist")
-          echo "SDK $sdk, tarea $bg, icono $icon"
-          case "$sdk" in iphoneos2[6-9]*|iphoneos[3-9][0-9]*) ;; *) echo "::error::hace falta el SDK de iOS 26 o posterior"; exit 1 ;; esac
-          [ "$bg" = "com.xenon.MangaReader.download" ] || { echo "::error::falta la tarea de descargas"; exit 1; }
-          ls "$app/$icon"*.png > /dev/null || { echo "::error::falta el icono"; exit 1; }
+          langs=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleLocalizations' "$plist" | sed '1d;$d' | tr -d ' \n')
+          echo "SDK $sdk, task $bg, icon $icon, languages $langs"
+          case "$sdk" in iphoneos2[6-9]*|iphoneos[3-9][0-9]*) ;; *) echo "::error::the iOS 26 SDK or later is required"; exit 1 ;; esac
+          [ "$bg" = "com.xenon.MangaReader.download" ] || { echo "::error::the download task is missing"; exit 1; }
+          ls "$app/$icon"*.png > /dev/null || { echo "::error::the icon is missing"; exit 1; }
+          [ "$langs" = "enes" ] || { echo "::error::CFBundleLocalizations must be en, es"; exit 1; }
+          # MangaCore's translations travel in its SwiftPM resource bundle.
+          strings=$(find "$app" -path '*MangaCore.bundle*/es.lproj/Localizable.strings' | head -1)
+          [ -n "$strings" ] || { echo "::error::the Spanish translations are missing"; find "$app" -maxdepth 2 -name '*.bundle'; exit 1; }
 
-      - name: Comprobar la dependencia usada
+      - name: Check the dependency used
         run: |
           resolved=$(find MangaReader.xcodeproj -name Package.resolved | head -1)
           if [ -z "$resolved" ] || ! grep -q "\"revision\" : \"$SWIFTSOUP_REVISION\"" "$resolved"; then
-            echo "::error::SwiftSoup no es la revisión fijada en Package.resolved"
+            echo "::error::SwiftSoup isn't the revision pinned in Package.resolved"
             cat "$resolved" 2>/dev/null || true
             exit 1
           fi
 
-      - name: Empaquetar .ipa
+      - name: Package the .ipa
         run: |
           mkdir -p build/ipa/Payload
           APP=$(find build/MangaReader.xcarchive/Products -maxdepth 3 -name '*.app' | head -1)
           if [ -z "$APP" ]; then
-            echo "El archive no contiene ninguna .app. Contenido:"
+            echo "The archive contains no .app. Contents:"
             find build/MangaReader.xcarchive -maxdepth 4
             exit 1
           fi
@@ -166,16 +170,16 @@ jobs:
           path: build/MangaReader.ipa
           if-no-files-found: error
 
-  # 4) Solo al subir una etiqueta vX.Y.Z: publica el IPA con su SHA-256 y una atestación de origen
-  #    (prueba firmada de que lo compiló este workflow a partir de ese commit).
+  # 4) Only when a vX.Y.Z tag is pushed: publishes the IPA with its SHA-256 and a provenance
+  #    attestation (signed proof that this workflow built it from that commit).
   release:
-    name: Publicar versión
+    name: Publish release
     if: github.ref_type == 'tag'
     needs: [test, secrets, build-ipa]
     runs-on: ubuntu-24.04
     permissions:
-      contents: write # crear la versión
-      id-token: write # firmar la atestación
+      contents: write # create the release
+      id-token: write # sign the attestation
       attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -186,7 +190,7 @@ jobs:
           name: MangaReader-ipa
           path: dist
 
-      - name: Nombre y suma de comprobación
+      - name: Name and checksum
         run: |
           set -eu
           cd dist
@@ -198,8 +202,8 @@ jobs:
         with:
           subject-path: dist/MangaReader-${{ github.ref_name }}.ipa
 
-      - name: Crear la versión en GitHub
+      - name: Create the GitHub release
         run: |
           gh release create "$TAG" "dist/MangaReader-$TAG.ipa" dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" \
-            --notes "IPA sin firmar: se firma al instalarlo (SideStore, AltStore o xtool). Comprueba el origen con: gh attestation verify MangaReader-$TAG.ipa --repo $GITHUB_REPOSITORY"
+            --notes "Unsigned IPA: it gets signed when you install it (SideStore, AltStore or xtool). Verify its origin with: gh attestation verify MangaReader-$TAG.ipa --repo $GITHUB_REPOSITORY"

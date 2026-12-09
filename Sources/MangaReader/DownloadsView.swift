@@ -2,7 +2,7 @@
 import SwiftUI
 import MangaCore
 
-/// Pestaña Descargas: cola en curso, capítulos guardados y espacio usado.
+/// Downloads tab: active queue, saved chapters and space used.
 struct DownloadsView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var background = BackgroundDownloads.shared
@@ -10,7 +10,7 @@ struct DownloadsView: View {
     @State private var items: [DownloadedChapter] = []
     @State private var totalBytes: Int64 = 0
     @State private var confirmDeleteAll = false
-    /// Modo selección: se mantiene pulsado un capítulo para empezar a marcar.
+    /// Selection mode: long-press a chapter to start marking.
     @State private var selecting = false
     @State private var selection: Set<String> = []
     @State private var confirmDeleteSelected = false
@@ -24,15 +24,15 @@ struct DownloadsView: View {
             Group {
                 if items.isEmpty && app.downloading.isEmpty {
                     ContentUnavailableView(
-                        "Sin descargas",
+                        L("No downloads"),
                         systemImage: "arrow.down.circle",
-                        description: Text("Desliza un capítulo hacia la izquierda y pulsa Descargar para leerlo sin conexión.")
+                        description: Text(L("Swipe a chapter to the left and tap Download to read it offline."))
                     )
                 } else {
                     list
                 }
             }
-            .navigationTitle(selecting ? "\(selection.count) seleccionados" : "Descargas")
+            .navigationTitle(selecting ? L("%ld selected", selection.count) : L("Downloads"))
             .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
             .navigationDestination(for: Manga.self) { manga in
                 MangaDetailView(manga: manga)
@@ -45,31 +45,31 @@ struct DownloadsView: View {
                                 selection = []
                                 selecting = true
                             } label: {
-                                Label("Seleccionar…", systemImage: "checklist")
+                                Label(L("Select…"), systemImage: "checklist")
                             }
                             Button(role: .destructive) {
                                 confirmDeleteAll = true
                             } label: {
-                                Label("Borrar todo", systemImage: "trash")
+                                Label(L("Delete all"), systemImage: "trash")
                             }
                         } label: {
-                            Label("Opciones", systemImage: "ellipsis.circle")
+                            Label(L("Options"), systemImage: "ellipsis.circle")
                         }
                     }
                 }
                 if selecting {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Cancelar") { endSelecting() }
+                        Button(L("Cancel")) { endSelecting() }
                     }
                     ToolbarItemGroup(placement: .bottomBar) {
                         Menu {
-                            Button("Todos") { selection = Set(items.map(\.id)) }
-                            Button("Ninguno") { selection = [] }
+                            Button(L("All")) { selection = Set(items.map(\.id)) }
+                            Button(L("None")) { selection = [] }
                         } label: {
-                            Label("Seleccionar", systemImage: "checklist")
+                            Label(L("Select"), systemImage: "checklist")
                         }
                         Spacer()
-                        Button("Borrar (\(selection.count))", role: .destructive) {
+                        Button(L("Delete (%ld)", selection.count), role: .destructive) {
                             confirmDeleteSelected = true
                         }
                         .disabled(selection.isEmpty)
@@ -77,26 +77,26 @@ struct DownloadsView: View {
                 }
             }
             .confirmationDialog(
-                "¿Borrar todas las descargas?",
+                L("Delete all downloads?"),
                 isPresented: $confirmDeleteAll,
                 titleVisibility: .visible
             ) {
-                Button("Borrar todo", role: .destructive) {
+                Button(L("Delete all"), role: .destructive) {
                     Task { await app.deleteAllDownloads() }
                 }
             }
             .confirmationDialog(
-                "¿Borrar \(selection.count) capítulos descargados?",
+                L("Delete %ld downloaded chapters?", selection.count),
                 isPresented: $confirmDeleteSelected,
                 titleVisibility: .visible
             ) {
-                Button("Borrar \(selection.count)", role: .destructive) {
+                Button(L("Delete %ld", selection.count), role: .destructive) {
                     let chosen = selectedItems
                     endSelecting()
                     Task { await app.deleteDownloads(chosen) }
                 }
             }
-            // Se recarga cada vez que cambia el conjunto de capítulos descargados.
+            // Reloads whenever the set of downloaded chapters changes.
             .task(id: app.downloadedIDs) { await reload() }
         }
     }
@@ -108,7 +108,7 @@ struct DownloadsView: View {
 
     private var list: some View {
         List(selection: $selection) {
-            // Mientras se selecciona, la cola en curso se oculta para no mezclarla.
+            // While selecting, the active queue is hidden so the two don't mix.
             if !app.downloading.isEmpty && !selecting {
                 Section {
                     ForEach(app.downloading.keys.sorted(), id: \.self) { id in
@@ -123,23 +123,23 @@ struct DownloadsView: View {
                                 Button(role: .destructive) {
                                     app.cancelDownload(id)
                                 } label: {
-                                    Label("Cancelar", systemImage: "xmark")
+                                    Label(L("Cancel"), systemImage: "xmark")
                                 }
                             }
                         }
                     }
                 } header: {
                     HStack {
-                        Text("En curso")
+                        Text(L("In progress"))
                         Spacer()
-                        Button("Cancelar todo", role: .destructive) {
+                        Button(L("Cancel all"), role: .destructive) {
                             app.cancelAllDownloads()
                         }
                         .font(.caption)
                         .textCase(nil)
                     }
                 } footer: {
-                    Text("Segundo plano: \(background.status)")
+                    Text(L("Background: %@", background.status))
                 }
             }
 
@@ -149,9 +149,9 @@ struct DownloadsView: View {
                         row(for: item)
                     }
                 } header: {
-                    Text("Descargados")
+                    Text(L("Downloaded"))
                 } footer: {
-                    Text("Espacio usado: \(Self.sizeText(totalBytes))")
+                    Text(L("Space used: %@", Self.sizeText(totalBytes)))
                 }
             }
         }
@@ -169,13 +169,13 @@ struct DownloadsView: View {
                 Text(app.title(of: item.manga))
                     .font(.subheadline)
                     .lineLimit(1)
-                Text("\(item.chapter.displayName) · \(Self.sizeText(item.sizeBytes))")
+                Text(verbatim: "\(item.chapter.displayName) · \(Self.sizeText(item.sizeBytes))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         if selecting {
-            // En modo selección el toque marca la fila, no abre el manga.
+            // In selection mode a tap marks the row; it doesn't open the manga.
             content
         } else {
             NavigationLink(value: item.manga) {
@@ -185,21 +185,21 @@ struct DownloadsView: View {
                 Button(role: .destructive) {
                     Task { await app.deleteDownload(item) }
                 } label: {
-                    Label("Borrar", systemImage: "trash")
+                    Label(L("Delete"), systemImage: "trash")
                 }
             }
-            // Mantener pulsado: empezar a seleccionar con este capítulo marcado.
+            // Long-press: start selecting with this chapter marked.
             .contextMenu {
                 Button {
                     selection = [item.id]
                     selecting = true
                 } label: {
-                    Label("Seleccionar", systemImage: "checkmark.circle")
+                    Label(L("Select"), systemImage: "checkmark.circle")
                 }
                 Button(role: .destructive) {
                     Task { await app.deleteDownload(item) }
                 } label: {
-                    Label("Borrar", systemImage: "trash")
+                    Label(L("Delete"), systemImage: "trash")
                 }
             }
         }

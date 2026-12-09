@@ -15,7 +15,7 @@ private func parse(_ text: String) -> Any {
     (try? JSONSerialization.jsonObject(with: Data(text.utf8), options: [.fragmentsAllowed])) ?? NSNull()
 }
 
-/// Definición mínima válida; los tests la modifican.
+/// Minimal valid definition; the tests modify it.
 private func minimal() -> [String: Any] {
     [
         "id": "demo",
@@ -35,7 +35,7 @@ private func definition(_ change: (inout [String: Any]) -> Void = { _ in }) thro
     return try SourceDefinition.decode(json(object))
 }
 
-/// Cliente falso que responde según la ruta de la petición.
+/// Fake client that answers based on the request's path.
 private func router(
     _ routes: [String: String],
     status: Int = 200,
@@ -94,9 +94,9 @@ final class JSONPathTests: XCTestCase {
 
     func testTemplates() {
         XCTAssertEqual(JSONPath.text("{$.base}/x/{a.n}.jpg", item: doc, root: doc), "https://h/x/12.jpg")
-        // Si falta una parte, la plantilla entera falla.
+        // If a part is missing, the whole template fails.
         XCTAssertNil(JSONPath.text("{$.base}/{a.nope}", item: doc, root: doc))
-        // Sin llaves es una ruta, no una plantilla.
+        // Without braces it's a path, not a template.
         XCTAssertEqual(JSONPath.text("a.b.1.c", item: doc, root: doc), "x")
     }
 
@@ -117,7 +117,7 @@ final class JSONPathTests: XCTestCase {
     }
 }
 
-// MARK: - Validación
+// MARK: - Validation
 
 final class SourceDefinitionTests: XCTestCase {
     func testMinimalDefinitionIsValid() throws {
@@ -127,7 +127,7 @@ final class SourceDefinitionTests: XCTestCase {
     }
 
     func testInvalidIDs() {
-        for bad in ["Demo", "a", "con espacio", "../../x", "x_y", String(repeating: "a", count: 41)] {
+        for bad in ["Demo", "a", "with space", "../../x", "x_y", String(repeating: "a", count: 41)] {
             XCTAssertThrowsError(try definition { $0["id"] = bad }, bad) { error in
                 XCTAssertEqual(error as? SourceDefinitionError, .invalidID(bad))
             }
@@ -165,7 +165,7 @@ final class SourceDefinitionTests: XCTestCase {
     func testMissingSectionNamesTheField() {
         XCTAssertThrowsError(try definition { $0["chapters"] = nil }) { error in
             guard case .invalidJSON(let detail)? = error as? SourceDefinitionError else {
-                return XCTFail("Debía ser invalidJSON")
+                return XCTFail("Should have been invalidJSON")
             }
             XCTAssertTrue(detail.contains("chapters"), detail)
         }
@@ -188,7 +188,7 @@ final class SourceDefinitionTests: XCTestCase {
             $0["chapters"] = chapters
         }) {
             guard case .invalidValue("chapters.order", _)? = $0 as? SourceDefinitionError else {
-                return XCTFail("Debía ser invalidValue")
+                return XCTFail("Should have been invalidValue")
             }
         }
         XCTAssertThrowsError(try definition {
@@ -199,19 +199,19 @@ final class SourceDefinitionTests: XCTestCase {
     }
 
     func testGarbageAndOversizedFiles() {
-        XCTAssertThrowsError(try SourceDefinition.decode(Data("esto no es json".utf8)))
+        XCTAssertThrowsError(try SourceDefinition.decode(Data("this is not json".utf8)))
         XCTAssertThrowsError(try SourceDefinition.decode(Data(repeating: 32, count: SourceDefinition.maxFileSize + 1))) {
             XCTAssertEqual($0 as? SourceDefinitionError, .tooLarge)
         }
     }
 
     func testErrorsHaveReadableMessages() {
-        XCTAssertTrue(SourceDefinitionError.reservedID("mangadex").localizedDescription.contains("reservado"))
+        XCTAssertTrue(SourceDefinitionError.reservedID("mangadex").localizedDescription.contains("reserved"))
         XCTAssertTrue(SourceDefinitionError.insecureURL("baseURL").localizedDescription.contains("https"))
     }
 }
 
-// MARK: - Fuente JSON
+// MARK: - JSON source
 
 final class JSONSourceTests: XCTestCase {
     private let manga = Manga(id: "m 1", sourceID: "demo", title: "T")
@@ -235,7 +235,7 @@ final class JSONSourceTests: XCTestCase {
         let result = try await source.popular(page: 2)
 
         XCTAssertEqual(seen.values, [1])
-        XCTAssertEqual(result.map(\.id), ["7", "b"])        // el de sin id se descarta; los números se aceptan
+        XCTAssertEqual(result.map(\.id), ["7", "b"])        // the one without an id is dropped; numbers are accepted
         XCTAssertEqual(result[0].sourceID, "demo")
         XCTAssertEqual(result[0].coverURL?.absoluteString, "https://img.demo.org/1.jpg")
         XCTAssertNil(result[1].coverURL)
@@ -303,7 +303,7 @@ final class JSONSourceTests: XCTestCase {
             client: router(
                 ["/manga/m 1/chapters": #"""
                 { "chapters": [ { "id": "c1", "num": "1", "title": "Inicio", "date": "2022-01-01T00:00:00+00:00" },
-                                { "id": "c2", "num": 1.5, "date": "no es fecha" },
+                                { "id": "c2", "num": 1.5, "date": "not a date" },
                                 { "num": "3" } ] }
                 """#],
                 onRequest: { request in
@@ -361,10 +361,10 @@ final class JSONSourceTests: XCTestCase {
     }
 
     func testMissingListThrowsAReadableError() async throws {
-        let source = JSONSource(definition: try definition(), client: router(["/popular": #"{ "otra": [] }"#]))
+        let source = JSONSource(definition: try definition(), client: router(["/popular": #"{ "other": [] }"#]))
         do {
             _ = try await source.popular(page: 1)
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch let SourceError.decoding(message) {
             XCTAssertTrue(message.contains("items"), message)
         }
@@ -387,7 +387,7 @@ final class JSONSourceTests: XCTestCase {
         let failing = JSONSource(definition: try definition(), client: router([:], status: 503))
         do {
             _ = try await failing.popular(page: 1)
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch {
             XCTAssertEqual(error as? SourceError, .badStatus(503))
         }
@@ -395,7 +395,7 @@ final class JSONSourceTests: XCTestCase {
         let broken = JSONSource(definition: try definition(), client: router(["/popular": "<html>"]))
         do {
             _ = try await broken.popular(page: 1)
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch let SourceError.decoding(message) {
             XCTAssertTrue(message.contains("JSON"), message)
         }
@@ -412,7 +412,7 @@ final class JSONSourceTests: XCTestCase {
         let started = Date()
         do {
             _ = try await source.popular(page: 1)
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch {
             XCTAssertEqual(error as? SourceError, .timeout)
         }
@@ -420,7 +420,7 @@ final class JSONSourceTests: XCTestCase {
     }
 
     func testSourceErrorsHaveReadableMessages() {
-        XCTAssertTrue(SourceError.timeout.localizedDescription.contains("no respondió"))
+        XCTAssertTrue(SourceError.timeout.localizedDescription.contains("didn't answer"))
         XCTAssertTrue(SourceError.badStatus(503).localizedDescription.contains("503"))
     }
 
@@ -435,7 +435,7 @@ final class JSONSourceTests: XCTestCase {
         )
         do {
             _ = try await source.popular(page: 1)
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch {
             XCTAssertEqual(error as? SourceError, .invalidURL)
         }
@@ -453,14 +453,14 @@ final class JSONSourceTests: XCTestCase {
         XCTAssertEqual(seen.values, [1])
     }
 
-    // MARK: - El ejemplo de la documentación (MangaDex) contra las respuestas de prueba
+    // MARK: - The documentation's example (MangaDex) against the test responses
 
     private func example() throws -> SourceDefinition {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let file = root.appendingPathComponent("docs/ejemplo-mangadex.json")
+        let file = root.appendingPathComponent("docs/example-mangadex.json")
         guard let data = try? Data(contentsOf: file) else {
-            throw XCTSkip("No se encontró docs/ejemplo-mangadex.json")
+            throw XCTSkip("docs/example-mangadex.json wasn't found")
         }
         return try SourceDefinition.decode(data)
     }
@@ -507,7 +507,7 @@ final class JSONSourceTests: XCTestCase {
     }
 }
 
-// MARK: - Almacén y registro
+// MARK: - Store and registry
 
 final class SourceStoreTests: XCTestCase {
     private func makeDirectory() -> URL {
@@ -531,7 +531,7 @@ final class SourceStoreTests: XCTestCase {
         try store.add(file(id: "alfa", name: "Alfa"))
 
         XCTAssertEqual(added.id, "zeta")
-        XCTAssertEqual(store.list().map(\.name), ["Alfa", "Zeta"])   // ordenadas por nombre
+        XCTAssertEqual(store.list().map(\.name), ["Alfa", "Zeta"])   // sorted by name
 
         store.remove(id: "zeta")
         XCTAssertEqual(store.list().map(\.id), ["alfa"])
@@ -565,7 +565,7 @@ final class SourceStoreTests: XCTestCase {
         let store = SourceStore(directory: directory)
         try store.add(file(id: "bueno", name: "Bueno"))
         try Data("basura".utf8).write(to: directory.appendingPathComponent("roto.json"))
-        // Archivo válido pero con nombre que no coincide con su id.
+        // Valid file but with a name that doesn't match its id.
         try file(id: "otro", name: "Otro").write(to: directory.appendingPathComponent("distinto.json"))
 
         XCTAssertEqual(store.list().map(\.id), ["bueno"])
@@ -574,7 +574,7 @@ final class SourceStoreTests: XCTestCase {
     func testRemoveIgnoresPathTraversal() throws {
         let directory = makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let outside = directory.deletingLastPathComponent().appendingPathComponent("fuera-\(UUID().uuidString).json")
+        let outside = directory.deletingLastPathComponent().appendingPathComponent("outside-\(UUID().uuidString).json")
         try Data("x".utf8).write(to: outside)
         defer { try? FileManager.default.removeItem(at: outside) }
 
@@ -610,7 +610,7 @@ final class RegistryTests: XCTestCase {
         let source = UnavailableSource(id: "borrada")
         do {
             _ = try await source.chapters(for: Manga(id: "m", sourceID: "borrada", title: "t"))
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch {
             XCTAssertEqual(error as? SourceError, .notFound)
         }

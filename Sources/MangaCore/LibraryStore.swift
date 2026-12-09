@@ -1,6 +1,6 @@
 import Foundation
 
-/// Una entrada de la biblioteca: el manga guardado y su progreso de lectura.
+/// A library entry: the saved manga and its reading progress.
 public struct LibraryEntry: Codable, Hashable, Identifiable, Sendable {
     public var manga: Manga
     public var readChapterIDs: Set<String>
@@ -22,7 +22,7 @@ public struct LibraryEntry: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Biblioteca persistida en un archivo JSON. Simple y suficiente para uso personal.
+/// Library stored in a JSON file. Simple, and enough for personal use.
 public actor LibraryStore {
     private let fileURL: URL
     private var entries: [String: LibraryEntry] = [:]
@@ -32,7 +32,7 @@ public actor LibraryStore {
         self.fileURL = fileURL
     }
 
-    /// Ubicación por defecto: carpeta Documents de la app.
+    /// Default location: the app's Documents folder.
     public static func defaultFileURL() -> URL {
         let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
@@ -62,7 +62,7 @@ public actor LibraryStore {
         save()
     }
 
-    /// Actualiza los datos del manga (título, portada...) conservando el progreso de lectura.
+    /// Updates the manga's data (title, cover...) and keeps the reading progress.
     public func updateMetadata(_ manga: Manga) {
         loadIfNeeded()
         let key = Self.key(for: manga)
@@ -88,7 +88,7 @@ public actor LibraryStore {
         save()
     }
 
-    // MARK: - Persistencia
+    // MARK: - Persistence
 
     private static func key(for manga: Manga) -> String {
         "\(manga.sourceID):\(manga.id)"

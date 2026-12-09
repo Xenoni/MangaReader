@@ -3,16 +3,16 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Guarda las portadas en disco para verlas sin conexión.
+/// Saves covers to disk so they show offline.
 ///
-/// Solo se guardan las de mangas que te importan (biblioteca y descargados);
-/// las del catálogo de Explorar se siguen cargando desde internet.
+/// Only covers of mangas you care about (library and downloads) are saved; Browse keeps loading
+/// its catalogue from the internet.
 ///
-///     <root>/<fuente>_<manga>.jpg
+///     <root>/<source>_<manga>.jpg
 public actor CoverStore {
     private let root: URL
     private let client: HTTPClient
-    /// Descargas en curso, para no bajar dos veces la misma portada.
+    /// Downloads in progress, so the same cover isn't fetched twice.
     private var inFlight: [String: Task<URL?, Never>] = [:]
 
     public init(root: URL, client: HTTPClient = URLSessionClient()) {
@@ -20,17 +20,17 @@ public actor CoverStore {
         self.client = client
     }
 
-    /// Carpeta por defecto: Application Support de la app.
+    /// Default folder: the app's Application Support.
     public static func defaultRoot() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return base.appendingPathComponent("Covers", isDirectory: true)
     }
 
-    // MARK: - Consulta
+    // MARK: - Lookup
 
-    /// Archivo local de la portada, o `nil` si todavía no se guardó.
-    /// No toca la red ni espera al actor, así que se puede llamar desde la interfaz.
+    /// The cover's local file, or `nil` if it isn't saved yet.
+    /// Doesn't touch the network or wait for the actor, so the UI can call it.
     public nonisolated func localURL(for manga: Manga) -> URL? {
         guard let url = fileURL(for: manga),
               FileManager.default.fileExists(atPath: url.path)
@@ -38,12 +38,12 @@ public actor CoverStore {
         return url
     }
 
-    // MARK: - Guardado
+    // MARK: - Saving
 
-    /// Guarda la portada si no estaba y devuelve el archivo local.
-    /// Devuelve `nil` si el manga no tiene portada o la descarga falla.
+    /// Saves the cover if it wasn't saved yet and returns the local file.
+    /// Returns `nil` if the manga has no cover or the download fails.
     @discardableResult
-    /// - Parameter headers: cabeceras que exige la fuente para servir imágenes (ver `Source.imageHeaders`).
+    /// - Parameter headers: headers the source requires to serve images (see `Source.imageHeaders`).
     public func cache(_ manga: Manga, headers: [String: String] = [:]) async -> URL? {
         if let existing = localURL(for: manga) { return existing }
         guard let remote = manga.coverURL, let destination = fileURL(for: manga) else { return nil }
@@ -64,7 +64,7 @@ public actor CoverStore {
         return result
     }
 
-    /// Borra las portadas de los mangas que ya no están en `keeping`.
+    /// Deletes the covers of mangas that are no longer in `keeping`.
     public func prune(keeping mangas: [Manga]) {
         let keep = Set(mangas.map { Self.stem(for: $0) })
         let fm = FileManager.default
@@ -79,7 +79,7 @@ public actor CoverStore {
         }
     }
 
-    /// Espacio que ocupan las portadas guardadas.
+    /// Space used by the saved covers.
     public func totalSizeBytes() -> Int64 {
         let fm = FileManager.default
         guard let entries = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else {
@@ -95,7 +95,7 @@ public actor CoverStore {
         try? FileManager.default.removeItem(at: root)
     }
 
-    // MARK: - Interno
+    // MARK: - Internals
 
     private nonisolated func fileURL(for manga: Manga) -> URL? {
         guard let remote = manga.coverURL else { return nil }

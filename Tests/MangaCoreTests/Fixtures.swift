@@ -4,8 +4,8 @@ import FoundationNetworking
 #endif
 import MangaCore
 
-/// Respuestas de ejemplo de la API de MangaDex, guardadas como texto.
-/// Cuando una fuente se rompa, pega aquí la respuesta real nueva y ajusta el parser.
+/// Sample MangaDex API responses, stored as text.
+/// When a source breaks, paste the new real response here and adjust the parser.
 enum Fixtures {
     static let mangaList = #"""
     {
@@ -121,7 +121,7 @@ enum Fixtures {
     """#
 }
 
-/// Cliente de red falso: devuelve lo que le indiques, sin tocar internet.
+/// Fake network client: returns whatever you tell it, without touching the internet.
 struct MockClient: HTTPClient {
     let handler: @Sendable (URLRequest) throws -> (Data, Int)
 

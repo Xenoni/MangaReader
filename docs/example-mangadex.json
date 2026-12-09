@@ -1,6 +1,6 @@
 {
   "id": "mangadex-api",
-  "name": "MangaDex (ejemplo importado)",
+  "name": "MangaDex (imported example)",
   "version": 1,
   "type": "json",
   "baseURL": "https://api.mangadex.org",

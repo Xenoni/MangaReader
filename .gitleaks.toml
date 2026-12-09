@@ -1,5 +1,5 @@
-# Reglas de gitleaks para este repositorio: las de serie, sin excepciones.
-# Si algún día hace falta una, que sea lo más estrecha posible y con su motivo (ver el kit
-# indestructible-port-kit como ejemplo).
+# gitleaks rules for this repository: the defaults, with no exceptions.
+# If one is ever needed, keep it as narrow as possible and give its reason (see the
+# indestructible-port-kit for an example).
 [extend]
 useDefault = true

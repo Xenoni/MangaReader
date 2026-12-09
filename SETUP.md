@@ -1,16 +1,16 @@
-# MangaReader – instalación y ejecución
+# MangaReader – building and running
 
-Cómo compilar la app **desde Linux con xtool** e instalarla en el iPhone por USB. Guía probada en Fedora (Nobara).
+How to build the app **from Linux with xtool** and install it on the iPhone over USB. Tested on Fedora (Nobara).
 
-Si solo quieres instalarla, no hace falta compilar: mira «Instalar» en el [README](README.md).
+If you only want to install it, there's no need to build: see "Install" in the [README](README.md).
 
 ---
 
-## Parte 1 — Preparar tu PC Linux (una sola vez)
+## Part 1 — Prepare your Linux PC (once)
 
-### 1. Instalar Swift (6.3 o superior)
+### 1. Install Swift (6.3 or later)
 
-xtool exige Swift 6.3+ (según su documentación). La forma recomendada es `swiftly`:
+xtool requires Swift 6.3+ (according to its documentation). The recommended way is `swiftly`:
 
 ```bash
 curl -O https://download.swift.org/swiftly/linux/swiftly-$(uname -m).tar.gz
@@ -22,9 +22,9 @@ swiftly install latest
 swift --version
 ```
 
-Si `swiftly init` avisa de dependencias que faltan en Fedora/Nobara, instálalas con `sudo dnf install ...` con la lista que te muestre.
+If `swiftly init` reports missing dependencies on Fedora/Nobara, install them with `sudo dnf install ...` using the list it shows.
 
-### 2. Instalar xtool
+### 2. Install xtool
 
 ```bash
 curl -fL "https://github.com/xtool-org/xtool/releases/latest/download/xtool-$(uname -m).AppImage" -o xtool
@@ -33,46 +33,46 @@ sudo mv xtool /usr/local/bin/
 xtool --help
 ```
 
-Si el AppImage no abre por falta de FUSE: `sudo dnf install fuse fuse-libs`.
+If the AppImage won't open because FUSE is missing: `sudo dnf install fuse fuse-libs`.
 
-### 3. Descargar Xcode.xip (solo para extraer el SDK de iOS)
+### 3. Download Xcode.xip (only to extract the iOS SDK)
 
-1. Entra con tu Apple ID (gratis) en <https://developer.apple.com/download/all/?q=Xcode>.
-2. Descarga **Xcode 26.x `.xip`** desde el **navegador** (con `curl` no funciona).
-3. Comprueba que es válido: `file ~/Descargas/Xcode_*.xip` debe decir `xar archive`.
-   (Un archivo corrupto puede dejar `xtool setup` colgado.)
-4. Necesitas varios GB libres para la extracción.
+1. Sign in with your (free) Apple ID at <https://developer.apple.com/download/all/?q=Xcode>.
+2. Download **Xcode 26.x `.xip`** from the **browser** (`curl` doesn't work).
+3. Check that it's valid: `file ~/Downloads/Xcode_*.xip` must say `xar archive`.
+   (A corrupt file can leave `xtool setup` hanging.)
+4. You need several GB free for the extraction.
 
-No instalas Xcode: xtool solo extrae el SDK de iOS del `.xip`.
+You don't install Xcode: xtool only extracts the iOS SDK from the `.xip`.
 
-### 4. Configurar xtool
+### 4. Configure xtool
 
 ```bash
 xtool setup
 ```
 
-- **Login:** elige la opción de contraseña (Apple ID) si no tienes cuenta de pago de Apple Developer. La opción de API key es para cuentas de pago.
-- **SDK:** cuando te pida `Path to Xcode.xip`, pon la ruta del archivo. Espera a que termine.
+- **Login:** choose the password option (Apple ID) if you don't have a paid Apple Developer account. The API key option is for paid accounts.
+- **SDK:** when it asks for `Path to Xcode.xip`, give the file's path. Wait for it to finish.
 
-Verifica con:
+Check with:
 
 ```bash
-swift sdk list     # debe aparecer "darwin"
+swift sdk list     # "darwin" must be listed
 ```
 
-### 5. Conectar el iPhone por USB
+### 5. Connect the iPhone over USB
 
 ```bash
 sudo dnf install usbmuxd libimobiledevice
 sudo systemctl enable --now usbmuxd
 ```
 
-En el iPhone:
+On the iPhone:
 
-1. Conecta el cable y toca **Confiar** en el aviso.
-2. **Ajustes → Privacidad y seguridad → Modo de desarrollador → activar** (pide reiniciar).
+1. Plug in the cable and tap **Trust** on the prompt.
+2. **Settings → Privacy & Security → Developer Mode → on** (it asks to restart).
 
-Comprueba que la PC lo ve:
+Check that the PC sees it:
 
 ```bash
 xtool devices
@@ -80,143 +80,138 @@ xtool devices
 
 ---
 
-## Parte 2 — Compilar y ejecutar en tu iPhone
+## Part 2 — Build and run on your iPhone
 
 ```bash
 cd MangaReader
 ```
 
-1. **Edita `xtool.yml`** y cambia `bundleID` por uno único tuyo (ej. `com.tunombre.MangaReader`).
-   Haz lo mismo en `project.yml` (`PRODUCT_BUNDLE_IDENTIFIER`) si vas a usar GitHub Actions.
-2. Ejecuta:
+1. **Edit `xtool.yml`** and change `bundleID` to a unique one of your own (e.g. `com.yourname.MangaReader`).
+   Do the same in `project.yml` (`PRODUCT_BUNDLE_IDENTIFIER` and the background task) and in
+   `MangaReader-Info.plist` (the background task, `<bundleID>.download`). A test checks that all three match.
+2. Run:
 
 ```bash
 xtool dev
 ```
 
-Compila, firma con tu Apple ID, instala por USB y abre la app. **La primera compilación es lenta** y puede fallar una vez mientras se construyen los módulos del SDK: vuelve a lanzar el comando.
+It builds, signs with your Apple ID, installs over USB and opens the app. **The first build is slow** and may fail once while the SDK modules are built: run the command again.
 
-Otros comandos útiles:
+Other useful commands:
 
 ```bash
-xtool dev build            # solo compilar
-xtool dev build --ipa      # generar un .ipa
-xtool devices              # listar dispositivos
-xtool uninstall            # desinstalar la app del iPhone
-xtool auth login           # volver a iniciar sesión si falla la firma
+xtool dev build            # build only
+xtool dev build --ipa      # produce an .ipa
+xtool devices              # list devices
+xtool uninstall            # uninstall the app from the iPhone
+xtool auth login           # sign in again if signing fails
 ```
 
-**Primera vez en el iPhone:** si dice "Desarrollador no confiable":
-**Ajustes → General → VPN y gestión de dispositivos → tu Apple ID → Confiar**.
+**First time on the iPhone:** if it says "Untrusted Developer":
+**Settings → General → VPN & Device Management → your Apple ID → Trust**.
 
-**Cuenta gratuita:** la app caduca a los **7 días**. Para renovarla, conecta el iPhone y ejecuta otra vez `xtool dev`. Tus datos (biblioteca) se conservan al reinstalar encima.
+**Free account:** the app expires after **7 days**. To renew it, connect the iPhone and run `xtool dev` again. Your data (library) is kept when you reinstall over it.
 
 ---
 
-## Parte 3 — Probar la lógica en Linux (sin iPhone)
+## Part 3 — Test the logic on Linux (no iPhone)
 
-La carpeta `Sources/MangaCore` no depende de SwiftUI, así que se prueba en tu PC:
+The `Sources/MangaCore` folder doesn't depend on SwiftUI, so it's tested on your PC:
 
 ```bash
 swift test
 ```
 
-Los tests usan respuestas de MangaDex guardadas en `Tests/MangaCoreTests/Fixtures.swift`, sin internet.
-Cuando una fuente deje de funcionar, pega ahí la respuesta nueva y ajusta el parser.
+The tests use saved responses (for example MangaDex's, in `Tests/MangaCoreTests/Fixtures.swift`), with no internet.
+When a source stops working, paste the new response there and adjust the parser.
 
-La interfaz (`Sources/MangaReader`) solo se puede probar en el iPhone: no hay simulador ni previews desde Linux.
+The interface (`Sources/MangaReader`) can only be tested on the iPhone: there's no simulator or previews on Linux.
+
+### Translations
+
+The interface is in English (the base language) and Spanish, following the device language. Every
+user-facing text goes through `L("…")`, whose key is the English text itself; the Spanish version
+lives in `Sources/MangaCore/Resources/es.lproj/Localizable.strings`. `swift test` fails if a key is
+missing there, is no longer used, or has different format specifiers (`%@`, `%ld`). On Linux `L()`
+always returns the English key, so tests don't depend on the machine's language.
 
 ---
 
-## Parte 4 — GitHub Actions
+## Part 4 — GitHub Actions
 
-El workflow `.github/workflows/ci.yml` hace dos cosas en cada `push`:
+The `.github/workflows/ci.yml` workflow runs on every push to `main`, on pull requests and on `v*` tags:
 
-| Job | Dónde corre | Qué hace |
+| Job | Runs on | What it does |
 |---|---|---|
-| `test` | Linux | Ejecuta `swift test` |
-| `build-ipa` | macOS | Genera un proyecto con XcodeGen, compila **sin firmar** y publica `MangaReader.ipa` |
+| Tests (Linux) | Linux | Runs `swift test` |
+| Secrets (gitleaks) | Linux | Scans the whole history for secrets |
+| IPA (macOS) | macOS 26 | Generates a project with XcodeGen, builds it **unsigned**, checks the Info.plist, icon and translations, and uploads `MangaReader.ipa` as an artifact |
+| Publish release | Linux | Only for `vX.Y.Z` tags: publishes the IPA with `SHA256SUMS` and a provenance attestation |
 
-### Configuración inicial
+### Download the IPA
 
-```bash
-cd MangaReader
-git init
-git add .
-git commit -m "Primer commit"
-git branch -M main
-git remote add origin https://github.com/TU_USUARIO/MangaReader.git
-git push -u origin main
-```
+- **Releases:** each `vX.Y.Z` tag publishes `MangaReader-vX.Y.Z.ipa` under the repository's Releases.
+- **Any run:** **Actions** tab → the run → **Artifacts** → `MangaReader-ipa` (a `.zip` with `MangaReader.ipa`).
+  You can also start a run by hand with **Run workflow** (`workflow_dispatch`).
 
-Crea antes el repositorio vacío en GitHub (puede ser **privado**; los minutos de macOS en repos privados cuentan x10 en el plan gratis).
+### Install the unsigned IPA from Linux
 
-### Descargar el IPA
-
-1. En GitHub: pestaña **Actions** → último run → sección **Artifacts** → `MangaReader-ipa`.
-2. Descomprime el `.zip` y obtendrás `MangaReader.ipa`.
-3. También puedes lanzarlo a mano con **Run workflow** (`workflow_dispatch`).
-
-### Instalar el IPA sin firmar desde Linux
-
-El IPA de CI **no está firmado**, hay que firmarlo con tu Apple ID al instalarlo:
+The CI IPA **isn't signed**; it's signed with your Apple ID when you install it:
 
 ```bash
-xtool install MangaReader.ipa
+xtool install MangaReader-vX.Y.Z.ipa
 ```
 
-> No pude comprobar que `xtool install` acepte un IPA sin firmar y lo firme por ti. Si falla, alternativas: **Sideloader** (Linux) o **SideStore**, que firman e instalan IPAs sin firmar con un Apple ID.
+SideStore and AltStore can also sign and install it from an Apple ID.
 
-### Cuándo usar cada vía
+### When to use which
 
-- **Día a día:** `xtool dev` en tu PC (más rápido, ves los errores al momento).
-- **GitHub Actions:** para tener tests automáticos y como plan B si xtool falla.
+- **Day to day:** `xtool dev` on your PC (faster, you see errors right away).
+- **GitHub Actions:** automatic tests and published versions.
 
 ---
 
-## Estructura del proyecto
+## Project layout
 
 ```
 MangaReader/
-├── Package.swift           # Paquete SwiftPM (targets MangaCore y MangaReader)
-├── xtool.yml               # Config de xtool (bundleID)
-├── project.yml             # Solo para CI (XcodeGen)
+├── Package.swift           # SwiftPM package (MangaCore and MangaReader targets)
+├── xtool.yml               # xtool config (bundleID)
+├── project.yml             # CI only (XcodeGen)
+├── MangaReader-Info.plist  # Extra Info.plist keys for xtool (background task, languages)
 ├── Sources/
-│   ├── MangaCore/          # Lógica: modelos, protocolo Source, MangaDex, biblioteca
-│   └── MangaReader/        # Interfaz SwiftUI: explorar, biblioteca, detalle, lector
-├── Tests/MangaCoreTests/   # Tests con fixtures
+│   ├── MangaCore/          # Logic: models, Source protocol, MangaDex, imported sources, library, downloads
+│   │   └── Resources/      # Translations (en.lproj, es.lproj)
+│   └── MangaReader/        # SwiftUI interface: browse, library, detail, reader, downloads, settings
+├── Tests/MangaCoreTests/   # Tests with fixtures
+├── docs/                   # Source format (SOURCES.md) and example sources
 └── .github/workflows/ci.yml
 ```
 
-## Cómo añadir una fuente nueva
+## Adding a source in code
 
-1. Crea `Sources/MangaCore/MiFuente.swift` con un `struct MiFuente: Source`.
-2. Implementa `popular`, `search`, `chapters` y `pages`.
-3. Regístrala en `SourceRegistry` (`Source.swift`).
-4. Añade un fixture y un test en `Tests/MangaCoreTests`.
+Most sites only need a `.json` file (see below). For one that needs its own code, as MangaDex does:
 
-## Importar tus propias fuentes
+1. Create `Sources/MangaCore/MySource.swift` with a `struct MySource: Source`.
+2. Implement `popular`, `search`, `chapters` and `pages`.
+3. Register it in `SourceRegistry` (`Source.swift`).
+4. Add a fixture and a test in `Tests/MangaCoreTests`.
 
-En **Ajustes → Fuentes importadas → Importar fuente** puedes añadir un archivo `.json` (desde Archivos, un enlace https o el portapapeles) que describe cómo leer una API de manga. Las fuentes se guardan en `Documents/Sources/<id>.json` y aparecen en el selector de Buscar. El formato está explicado en `docs/FUENTES.md`, con un ejemplo en `docs/ejemplo-mangadex.json`.
+## Importing your own sources
 
-Hay dos tipos de fuente: `json` (APIs) y `html` (páginas web leídas con selectores CSS; ejemplo en `docs/ejemplo-html.json`). Límites: solo https, sin JavaScript ni protecciones anti-bot (Cloudflare), y las imágenes se piden sin cabeceras personalizadas (algunos sitios exigen `Referer` y no cargarán). `docs/FUENTES.md` explica cómo comprobar con `curl` si un sitio sirve antes de escribir nada.
+Under **Settings → Imported sources → Import source** you can add a `.json` file (from Files, an https link or the clipboard) that describes how to read a manga API or website. Sources are saved in `Documents/Sources/<id>.json` and appear in the Browse picker. The format is explained in `docs/SOURCES.md`, with an example in `docs/example-mangadex.json`.
 
-## Descargas en segundo plano
+There are two kinds of source: `json` (APIs) and `html` (web pages read with CSS selectors; example in `docs/example-html.json`). Limits: https only, no JavaScript and no getting past anti-bot protection (Cloudflare). Sites that require a `Referer` on their images are handled with `imageHeaders`. `docs/SOURCES.md` explains how to check with `curl` whether a site works before writing anything.
 
-Al pulsar «Descargar», la app pide a iOS 26 una *tarea continuada* (`BGContinuedProcessingTask`): el sistema muestra su propio progreso y no suspende la app mientras baja capítulos. Para que funcione hace falta un archivo Info.plist con el identificador de la tarea:
+## Background downloads
 
-```bash
-BID=$(awk '/^bundleID:/{print $2}' xtool.yml)
-sed -i "s/__BUNDLE_ID__/$BID/" MangaReader-Info.plist
-grep -q '^infoPath:' xtool.yml || echo 'infoPath: MangaReader-Info.plist' >> xtool.yml
-```
+When you tap "Download", the app asks iOS 26 for a *continued task* (`BGContinuedProcessingTask`): the system shows its own progress and doesn't suspend the app while chapters download. This needs the task identifier, `<bundleID>.download`, in `MangaReader-Info.plist` (for xtool, via `infoPath` in `xtool.yml`) and in `project.yml` (for CI).
 
-Si no se hace, la app sigue funcionando, pero solo con ~30 s extra al minimizar. En Descargas → «En curso» se ve qué modo está activo.
-Si cambias el `bundleID`, repite el `sed` con el nuevo valor (el identificador debe empezar por él).
+Without it the app still works, but only gets ~30 s extra when minimized. Downloads → "In progress" shows which mode is active.
 
-## Pendiente (siguientes pasos)
+## To do (next steps)
 
-- Filtros de búsqueda (más nuevo, popular, A-Z, género).
-- Aviso de capítulos nuevos.
-- Respaldo de la biblioteca y tracking con AniList.
-- Dynamic Island propia (Live Activity): necesita una extensión de widget.
+- Search filters (newest, popular, A-Z, genre).
+- New chapter alerts.
+- Library backup and AniList tracking.
+- A custom Dynamic Island (Live Activity): needs a widget extension.

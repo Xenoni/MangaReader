@@ -10,7 +10,7 @@ final class BuiltInSourcesTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         guard let data = try? Data(contentsOf: root.appendingPathComponent("docs/\(name)")) else {
-            throw XCTSkip("No se encontró docs/\(name)")
+            throw XCTSkip("docs/\(name) wasn't found")
         }
         return data
     }
@@ -20,11 +20,11 @@ final class BuiltInSourcesTests: XCTestCase {
             .appendingPathComponent("builtin-\(UUID().uuidString)", isDirectory: true)
     }
 
-    /// Fuentes incluidas de prueba: la app pública no trae ninguna, pero el mecanismo se mantiene.
+    /// Test built-in sources: the public app ships none, but the mechanism stays.
     private func included() throws -> [SourceDefinition] {
         [
-            try SourceDefinition.decode(try example("ejemplo-html.json")),
-            try SourceDefinition.decode(try example("ejemplo-html-cabeceras.json")),
+            try SourceDefinition.decode(try example("example-html.json")),
+            try SourceDefinition.decode(try example("example-html-headers.json")),
         ]
     }
 
@@ -39,11 +39,11 @@ final class BuiltInSourcesTests: XCTestCase {
             atPath: URL(fileURLWithPath: #filePath)
                 .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent("docs").path
-        ).filter { $0.hasPrefix("ejemplo-") && $0.hasSuffix(".json") }
+        ).filter { $0.hasPrefix("example-") && $0.hasSuffix(".json") }
         XCTAssertEqual(names.count, 5)
         for name in names {
             let definition = try SourceDefinition.decode(try example(name))
-            // Los ejemplos de terceros no van en el repositorio: solo MangaDex y dominios de ejemplo.
+            // Third-party examples don't go in the repository: only MangaDex and example domains.
             let host = URL(string: definition.baseURL)?.host ?? ""
             XCTAssertTrue(host.hasSuffix("example.org") || host == "api.mangadex.org", "\(name): \(host)")
         }
@@ -56,35 +56,35 @@ final class BuiltInSourcesTests: XCTestCase {
 
         let registry = SourceRegistry.make(settings: AppSettings(), custom: [custom], builtIn: try included())
 
-        XCTAssertEqual(registry.sources.map { $0.id }, ["mangadex", "ejemplo-html", "ejemplo-cabeceras", "otra"])
-        XCTAssertTrue(registry.source(id: "ejemplo-cabeceras") is HTMLSource)
+        XCTAssertEqual(registry.sources.map { $0.id }, ["mangadex", "example-html", "example-headers", "otra"])
+        XCTAssertTrue(registry.source(id: "example-headers") is HTMLSource)
     }
 
     func testAnImportedSourceCannotReplaceAnIncludedOne() throws {
         var impostor = try included()[1]
-        impostor.name = "Otra cosa"
+        impostor.name = "Something else"
 
         let registry = SourceRegistry.make(settings: AppSettings(), custom: [impostor], builtIn: try included())
 
-        XCTAssertEqual(registry.source(id: "ejemplo-cabeceras")?.name, "Ejemplo con cabeceras")
+        XCTAssertEqual(registry.source(id: "example-headers")?.name, "Headers example")
         XCTAssertEqual(registry.sources.count, 3)
     }
 
     func testDisabledSourcesAreHiddenFromBrowsingButStillResolvable() throws {
         let registry = SourceRegistry.make(settings: AppSettings(), builtIn: try included())
 
-        let enabled = registry.enabledSources(disabled: ["ejemplo-cabeceras", "no-existe"])
+        let enabled = registry.enabledSources(disabled: ["example-headers", "does-not-exist"])
 
-        XCTAssertEqual(enabled.map { $0.id }, ["mangadex", "ejemplo-html"])
-        XCTAssertNotNil(registry.source(id: "ejemplo-cabeceras"))   // para abrir lo que ya tenías guardado
-        XCTAssertTrue(registry.enabledSources(disabled: ["mangadex", "ejemplo-html", "ejemplo-cabeceras"]).isEmpty)
+        XCTAssertEqual(enabled.map { $0.id }, ["mangadex", "example-html"])
+        XCTAssertNotNil(registry.source(id: "example-headers"))   // to open what you had already saved
+        XCTAssertTrue(registry.enabledSources(disabled: ["mangadex", "example-html", "example-headers"]).isEmpty)
     }
 
     func testImportingMangaDexIsRejected() throws {
         let directory = makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = SourceStore(directory: directory)
-        var object = try JSONSerialization.jsonObject(with: try example("ejemplo-html.json")) as? [String: Any] ?? [:]
+        var object = try JSONSerialization.jsonObject(with: try example("example-html.json")) as? [String: Any] ?? [:]
         object["id"] = "mangadex"
 
         XCTAssertThrowsError(try store.add(try JSONSerialization.data(withJSONObject: object))) { error in
@@ -93,14 +93,14 @@ final class BuiltInSourcesTests: XCTestCase {
         XCTAssertTrue(store.list().isEmpty)
     }
 
-    /// Las fuentes que dejaron de venir incluidas se pueden importar con su mismo id, así que lo que
-    /// guardaste de ellas (biblioteca, descargas) vuelve a abrirse.
+    /// Sources that are no longer built in can be imported with the same id, so what you
+    /// saved from them (library, downloads) opens again.
     func testFormerlyIncludedSourcesCanBeImportedAgain() throws {
         let directory = makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = SourceStore(directory: directory)
 
-        let definition = try store.add(try example("ejemplo-html-cabeceras.json"))
+        let definition = try store.add(try example("example-html-headers.json"))
         store.purgeBuiltIns()
 
         XCTAssertEqual(store.list().map(\.id), [definition.id])

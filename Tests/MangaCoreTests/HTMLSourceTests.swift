@@ -6,57 +6,57 @@ import FoundationNetworking
 import SwiftSoup
 @testable import MangaCore
 
-// MARK: - Páginas de prueba (web de ejemplo, con textos inventados)
+// MARK: - Test pages (example site, with made-up text)
 
 private enum Pages {
     static let listing = #"""
-    <div id="hot"><div class="item" data-id="1"><h3 class="title"><a href="https://mangas.example.org/manga/fuera.1">Fuera de la lista</a></h3></div></div>
+    <div id="hot"><div class="item" data-id="1"><h3 class="title"><a href="https://mangas.example.org/manga/outside.1">Outside the list</a></h3></div></div>
     <div id="book_list">
       <div class="item" data-genre=",18,3," data-id="4792">
         <div class="media">
           <div class="wrap_img">
-            <a href="https://mangas.example.org/manga/historia-de-prueba.4792">
+            <a href="https://mangas.example.org/manga/test-story.4792">
               <picture><source srcset="https://mangas.example.org/imgs/cover/04e/18/1625c.webp" type="image/webp"><img src="https://mangas.example.org/imgs/cover/04e/18/1625c.jpg" alt="[Cover]"></picture>
             </a>
           </div>
           <div class="status completed"><i class="uk-icon-tasks"></i> Completed</div>
         </div>
         <div class="text">
-          <h3 class="title"><a href="https://mangas.example.org/manga/historia-de-prueba.4792" target="_blank">Historia de prueba</a><span> - 147 chapter(s)</span></h3>
-          <div class="summary uk-hidden-small">Resumen de prueba.</div>
+          <h3 class="title"><a href="https://mangas.example.org/manga/test-story.4792" target="_blank">Test story</a><span> - 147 chapter(s)</span></h3>
+          <div class="summary uk-hidden-small">Test summary.</div>
         </div>
       </div>
       <div class="item" data-genre=",7," data-id="10797">
         <div class="media">
           <div class="wrap_img">
-            <a href="https://mangas.example.org/manga/otro-titulo.10797"><img src="/imgs/cover/04e/36/39bbc.jpg" alt="[Cover]"></a>
+            <a href="https://mangas.example.org/manga/other-title.10797"><img src="/imgs/cover/04e/36/39bbc.jpg" alt="[Cover]"></a>
           </div>
           <div class="status ongoing"><i class="uk-icon-tasks"></i> Ongoing</div>
         </div>
         <div class="text">
-          <h3 class="title"><a href="https://mangas.example.org/manga/otro-titulo.10797">"Otro", titulo.</a></h3>
+          <h3 class="title"><a href="https://mangas.example.org/manga/other-title.10797">"Otro", titulo.</a></h3>
         </div>
       </div>
-      <div class="item"><h3 class="title"><a href="https://mangas.example.org/enlace-roto">Sin identificador de manga</a></h3></div>
+      <div class="item"><h3 class="title"><a href="https://mangas.example.org/broken-link">No manga identifier</a></h3></div>
     </div>
     """#
 
     static let manga = #"""
-    <h1 class="heading">Historia de prueba</h1>
+    <h1 class="heading">Test story</h1>
     <div class="chapters"><table class="uk-table"><tbody>
-      <tr data-jump="0"><td><div class="chapter"><a href="https://mangas.example.org/manga/historia-de-prueba.4792/c147">Chapter 147: [END]</a></div></td><td><div class="update_time">Aug-10-2018</div></td></tr>
-      <tr data-jump="0"><td><div class="chapter"><a href="https://mangas.example.org/manga/historia-de-prueba.4792/c146">Chapter 146</a></div></td><td><div class="update_time">Aug-10-2018</div></td></tr>
-      <tr data-jump="0"><td><div class="chapter"><a href="https://mangas.example.org/manga/historia-de-prueba.4792/c145.5">Chapter 145.5: Extra</a></div></td><td><div class="update_time">sin fecha</div></td></tr>
+      <tr data-jump="0"><td><div class="chapter"><a href="https://mangas.example.org/manga/test-story.4792/c147">Chapter 147: [END]</a></div></td><td><div class="update_time">Aug-10-2018</div></td></tr>
+      <tr data-jump="0"><td><div class="chapter"><a href="https://mangas.example.org/manga/test-story.4792/c146">Chapter 146</a></div></td><td><div class="update_time">Aug-10-2018</div></td></tr>
+      <tr data-jump="0"><td><div class="chapter"><a href="https://mangas.example.org/manga/test-story.4792/c145.5">Chapter 145.5: Extra</a></div></td><td><div class="update_time">no date</div></td></tr>
     </tbody></table></div>
-    <div class="chapters"><div class="chapter"><a href="https://mangas.example.org/manga/historia-de-prueba.4792/c999">Chapter 999 (barra lateral)</a></div></div>
+    <div class="chapters"><div class="chapter"><a href="https://mangas.example.org/manga/test-story.4792/c999">Chapter 999 (sidebar)</a></div></div>
     """#
 
     static let chapter = #"""
     <script type="text/javascript">
-      if (a != sv_checked) window.location = 'http://mangas.example.org/manga/historia-de-prueba.4792/c1'+url;
+      if (a != sv_checked) window.location = 'http://mangas.example.org/manga/test-story.4792/c1'+url;
       var ytaw=['https://img.mangas.example.org/token/aaa/0.jpg',];
       var thzq=['https://img.mangas.example.org/token/aaa/0.jpg','https://img.mangas.example.org/token/bbb%3Acp6/1.jpg','http://inseguro.example.org/2.jpg',];function kxatz(){}
-      var otra = ['https://fuera-del-bloque.example.org/x.jpg'];
+      var other = ['https://outside-the-block.example.org/x.jpg'];
     </script>
     """#
 }
@@ -73,13 +73,13 @@ private final class RequestLog: @unchecked Sendable {
 private func exampleDefinition() throws -> SourceDefinition {
     let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    guard let data = try? Data(contentsOf: root.appendingPathComponent("docs/ejemplo-html.json")) else {
-        throw XCTSkip("No se encontró docs/ejemplo-html.json")
+    guard let data = try? Data(contentsOf: root.appendingPathComponent("docs/example-html.json")) else {
+        throw XCTSkip("docs/example-html.json wasn't found")
     }
     return try SourceDefinition.decode(data)
 }
 
-/// Responde con la página de prueba que corresponda a la ruta y anota cada dirección pedida.
+/// Answers with the test page that matches the path and logs every requested address.
 private func site(log: RequestLog = RequestLog(), status: Int = 200) -> MockClient {
     MockClient { request in
         let url = request.url!
@@ -88,8 +88,8 @@ private func site(log: RequestLog = RequestLog(), status: Int = 200) -> MockClie
         if path == "/manga" || path.hasPrefix("/manga/page/") || path == "/" || path.hasPrefix("/page/") {
             return (Data(Pages.listing.utf8), status)
         }
-        if path == "/manga/historia-de-prueba.4792" { return (Data(Pages.manga.utf8), status) }
-        if path == "/manga/historia-de-prueba.4792/c147" { return (Data(Pages.chapter.utf8), status) }
+        if path == "/manga/test-story.4792" { return (Data(Pages.manga.utf8), status) }
+        if path == "/manga/test-story.4792/c147" { return (Data(Pages.chapter.utf8), status) }
         return (Data("<html></html>".utf8), 404)
     }
 }
@@ -116,7 +116,7 @@ final class HTMLFieldTests: XCTestCase {
     }
 
     func testAtSignInsideASelectorIsNotAnAttribute() {
-        // «@» seguido de algo que no es un nombre de atributo se queda en el selector.
+        // “@” followed by something that isn't an attribute name stays in the selector.
         XCTAssertEqual(HTMLField.parse("a[href$='x@y.org']").attribute, nil)
     }
 
@@ -133,7 +133,7 @@ final class HTMLFieldTests: XCTestCase {
     }
 
     func testDotAndEmptySelectorUseTheElementItself() throws {
-        let doc = try element(#"<a class="c" href="/y">Texto</a>"#)
+        let doc = try element(#"<a class="c" href="/y">Text</a>"#)
         let link = try XCTUnwrap(try doc.select("a.c").first())
 
         XCTAssertEqual(HTMLField.value("@href", in: link), "/y")
@@ -159,7 +159,7 @@ final class HTMLFieldTests: XCTestCase {
     }
 
     func testExtractWithScopeIsOrderedAndWithoutRepeats() throws {
-        let text = "x='https://o.org/fuera.jpg'; var a=['https://o.org/1.jpg','https://o.org/2.jpg','https://o.org/1.jpg',]; y='z'"
+        let text = "x='https://o.org/outside.jpg'; var a=['https://o.org/1.jpg','https://o.org/2.jpg','https://o.org/1.jpg',]; y='z'"
 
         let all = try HTMLField.extract(pattern: "'(https?://[^']+)'", scope: "var a=\\[(.*?)\\];", from: text)
         XCTAssertEqual(all, ["https://o.org/1.jpg", "https://o.org/2.jpg"])
@@ -170,27 +170,27 @@ final class HTMLFieldTests: XCTestCase {
 
     func testMissingScopeThrowsAReadableError() {
         XCTAssertThrowsError(try HTMLField.extract(pattern: "x", scope: "var nada=\\[(.*?)\\];", from: "texto")) { error in
-            guard case .decoding(let message)? = error as? SourceError else { return XCTFail("Debía ser decoding") }
+            guard case .decoding(let message)? = error as? SourceError else { return XCTFail("Should have been decoding") }
             XCTAssertTrue(message.contains("var nada"), message)
         }
     }
 
     func testPatternValidation() {
         XCTAssertTrue(HTMLField.isValidPattern("(a|b)+"))
-        XCTAssertFalse(HTMLField.isValidPattern("(sin cerrar"))
+        XCTAssertFalse(HTMLField.isValidPattern("(unclosed"))
     }
 }
 
-// MARK: - Validación de fuentes HTML
+// MARK: - HTML source validation
 
 final class HTMLDefinitionTests: XCTestCase {
     private func change(_ edit: (inout [String: Any]) -> Void) throws -> SourceDefinition {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("docs/ejemplo-html.json")
+            .appendingPathComponent("docs/example-html.json")
         guard let data = try? Data(contentsOf: url),
               var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        else { throw XCTSkip("No se encontró docs/ejemplo-html.json") }
+        else { throw XCTSkip("docs/example-html.json wasn't found") }
         edit(&object)
         return try SourceDefinition.decode(try JSONSerialization.data(withJSONObject: object))
     }
@@ -204,7 +204,7 @@ final class HTMLDefinitionTests: XCTestCase {
     func testTheExampleIsValidAndIsHTML() throws {
         let value = try exampleDefinition()
         XCTAssertTrue(value.isHTML)
-        XCTAssertEqual(value.id, "ejemplo-html")
+        XCTAssertEqual(value.id, "example-html")
     }
 
     func testListSelectorsAreRequired() {
@@ -224,14 +224,14 @@ final class HTMLDefinitionTests: XCTestCase {
     }
 
     func testInvalidRegularExpressionsAreRejected() {
-        XCTAssertThrowsError(try change { self.edit(&$0, "pages") { $0["regex"] = "(sin cerrar" } }) {
+        XCTAssertThrowsError(try change { self.edit(&$0, "pages") { $0["regex"] = "(unclosed" } }) {
             guard case .invalidValue("pages.regex", _)? = $0 as? SourceDefinitionError else {
-                return XCTFail("Debía ser invalidValue")
+                return XCTFail("Should have been invalidValue")
             }
         }
-        XCTAssertThrowsError(try change { self.edit(&$0, "popular") { $0["id"] = "a@href => (sin cerrar" } }) {
+        XCTAssertThrowsError(try change { self.edit(&$0, "popular") { $0["id"] = "a@href => (unclosed" } }) {
             guard case .invalidValue("popular.id", _)? = $0 as? SourceDefinitionError else {
-                return XCTFail("Debía ser invalidValue")
+                return XCTFail("Should have been invalidValue")
             }
         }
     }
@@ -252,16 +252,16 @@ final class HTMLDefinitionTests: XCTestCase {
             JSONSource.parseDate("Aug-10-2018", format: "MMM-dd-yyyy"),
             Date(timeIntervalSince1970: 1_533_859_200)
         )
-        XCTAssertNil(JSONSource.parseDate("sin fecha", format: "MMM-dd-yyyy"))
+        XCTAssertNil(JSONSource.parseDate("no date", format: "MMM-dd-yyyy"))
     }
 
     func testRegistryBuildsHTMLSources() throws {
         let registry = SourceRegistry.make(settings: AppSettings(), custom: [try exampleDefinition()])
-        XCTAssertTrue(registry.source(id: "ejemplo-html") is HTMLSource)
+        XCTAssertTrue(registry.source(id: "example-html") is HTMLSource)
     }
 }
 
-// MARK: - Fuente HTML (ejemplo-html de ejemplo)
+// MARK: - HTML source (example-html)
 
 final class HTMLSourceTests: XCTestCase {
     func testPopularReadsTheListInsideTheMainBlockOnly() async throws {
@@ -269,12 +269,12 @@ final class HTMLSourceTests: XCTestCase {
 
         let list = try await source.popular(page: 1)
 
-        XCTAssertEqual(list.map(\.id), ["historia-de-prueba.4792", "otro-titulo.10797"])   // sin la barra lateral ni el que no tiene id
-        XCTAssertEqual(list[0].title, "Historia de prueba")
-        XCTAssertEqual(list[0].sourceID, "ejemplo-html")
+        XCTAssertEqual(list.map(\.id), ["test-story.4792", "other-title.10797"])   // without the sidebar or the one with no id
+        XCTAssertEqual(list[0].title, "Test story")
+        XCTAssertEqual(list[0].sourceID, "example-html")
         XCTAssertEqual(list[0].coverURL?.absoluteString, "https://mangas.example.org/imgs/cover/04e/18/1625c.jpg")
         XCTAssertEqual(list[0].status, "Completed")
-        XCTAssertEqual(list[0].summary, "Resumen de prueba.")
+        XCTAssertEqual(list[0].summary, "Test summary.")
         XCTAssertEqual(list[1].title, "\"Otro\", titulo.")
         XCTAssertEqual(list[1].coverURL?.absoluteString, "https://mangas.example.org/imgs/cover/04e/36/39bbc.jpg")   // relativa
         XCTAssertNil(list[1].summary)
@@ -299,25 +299,25 @@ final class HTMLSourceTests: XCTestCase {
 
     func testChaptersAreReadFromTheTableAndReturnedOldestFirst() async throws {
         let source = HTMLSource(definition: try exampleDefinition(), client: site())
-        let manga = Manga(id: "historia-de-prueba.4792", sourceID: "ejemplo-html", title: "Historia de prueba")
+        let manga = Manga(id: "test-story.4792", sourceID: "example-html", title: "Test story")
 
         let chapters = try await source.chapters(for: manga)
 
         XCTAssertEqual(chapters.map(\.id), [
-            "historia-de-prueba.4792::c145.5", "historia-de-prueba.4792::c146", "historia-de-prueba.4792::c147",
-        ])      // la barra lateral no cuenta
+            "test-story.4792::c145.5", "test-story.4792::c146", "test-story.4792::c147",
+        ])      // the sidebar doesn't count
         XCTAssertEqual(chapters.map(\.number), [145.5, 146, 147])
         XCTAssertEqual(chapters.map(\.title), ["Extra", nil, "[END]"])
-        XCTAssertEqual(chapters[2].mangaID, "historia-de-prueba.4792")
+        XCTAssertEqual(chapters[2].mangaID, "test-story.4792")
         XCTAssertEqual(chapters[2].publishedAt, Date(timeIntervalSince1970: 1_533_859_200))
         XCTAssertNil(chapters[0].publishedAt)
     }
 
     func testTheSameChapterNameInTwoMangasGetsDifferentIDs() async throws {
-        // Las dos páginas de manga traen los mismos capítulos (c145.5, c146, c147).
+        // Both manga pages carry the same chapters (c145.5, c146, c147).
         let source = HTMLSource(definition: try exampleDefinition(), client: MockClient.returning(Pages.manga))
-        let first = try await source.chapters(for: Manga(id: "historia-de-prueba.4792", sourceID: "ejemplo-html", title: "A"))
-        let second = try await source.chapters(for: Manga(id: "otro.1", sourceID: "ejemplo-html", title: "B"))
+        let first = try await source.chapters(for: Manga(id: "test-story.4792", sourceID: "example-html", title: "A"))
+        let second = try await source.chapters(for: Manga(id: "otro.1", sourceID: "example-html", title: "B"))
 
         XCTAssertTrue(Set(first.map(\.id)).isDisjoint(with: Set(second.map(\.id))))
         XCTAssertEqual(second.map(\.number), first.map(\.number))
@@ -331,7 +331,7 @@ final class HTMLSourceTests: XCTestCase {
         }
         let source = HTMLSource(definition: try exampleDefinition(), client: client)
 
-        _ = try await source.pages(for: Chapter(id: "m1.9::c3", mangaID: "m1.9"))   // id nuevo
+        _ = try await source.pages(for: Chapter(id: "m1.9::c3", mangaID: "m1.9"))   // new id
         _ = try await source.pages(for: Chapter(id: "c3", mangaID: "m1.9"))         // descarga antigua
 
         XCTAssertEqual(log.values, [
@@ -342,7 +342,7 @@ final class HTMLSourceTests: XCTestCase {
 
     func testPagesComeFromTheScriptBlockOnly() async throws {
         let source = HTMLSource(definition: try exampleDefinition(), client: site())
-        let chapter = Chapter(id: "c147", mangaID: "historia-de-prueba.4792")
+        let chapter = Chapter(id: "c147", mangaID: "test-story.4792")
 
         let pages = try await source.pages(for: chapter)
 
@@ -350,7 +350,7 @@ final class HTMLSourceTests: XCTestCase {
         XCTAssertEqual(pages.map(\.url.absoluteString), [
             "https://img.mangas.example.org/token/aaa/0.jpg",
             "https://img.mangas.example.org/token/bbb%3Acp6/1.jpg",
-        ])   // sin la dirección http ni lo que está fuera del bloque
+        ])   // without the http address or anything outside the block
     }
 
     func testPagesWithASelectorInsteadOfARegex() async throws {
@@ -371,7 +371,7 @@ final class HTMLSourceTests: XCTestCase {
         let source = HTMLSource(definition: try exampleDefinition(), client: MockClient.returning("<html></html>"))
         do {
             _ = try await source.pages(for: Chapter(id: "c1", mangaID: "m"))
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch let SourceError.decoding(message) {
             XCTAssertTrue(message.contains("var thzq"), message)
         }
@@ -383,7 +383,7 @@ final class HTMLSourceTests: XCTestCase {
         let source = HTMLSource(definition: definition, client: MockClient.returning("<html></html>"))
         do {
             _ = try await source.popular(page: 1)
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch let SourceError.decoding(message) {
             XCTAssertTrue(message.contains("$$$"), message)
         }
@@ -393,10 +393,10 @@ final class HTMLSourceTests: XCTestCase {
         let source = HTMLSource(definition: try exampleDefinition(), client: MockClient.returning("Just a moment...", status: 403))
         do {
             _ = try await source.popular(page: 1)
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch {
             XCTAssertEqual(error as? SourceError, .badStatus(403))
-            XCTAssertTrue(error.localizedDescription.contains("bloquee"))
+            XCTAssertTrue(error.localizedDescription.contains("blocking"))
         }
     }
 
@@ -410,7 +410,7 @@ final class HTMLSourceTests: XCTestCase {
         let source = HTMLSource(definition: try exampleDefinition(), client: HangingClient(), timeout: 0.2)
         do {
             _ = try await source.popular(page: 1)
-            XCTFail("Debía fallar")
+            XCTFail("Should have failed")
         } catch {
             XCTAssertEqual(error as? SourceError, .timeout)
         }

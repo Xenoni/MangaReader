@@ -4,7 +4,7 @@ import UIKit
 import UniformTypeIdentifiers
 import MangaCore
 
-/// Pestaña Ajustes: fuentes, calidad de imagen y descargas.
+/// Settings tab: sources, image quality and downloads.
 struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
 
@@ -14,9 +14,9 @@ struct SettingsView: View {
     @State private var pickingFile = false
     @State private var askingForLink = false
     @State private var linkText = ""
-    /// Resultado de la última importación (éxito o error), mostrado en una alerta.
+    /// Result of the last import (success or error), shown in an alert.
     @State private var importMessage: String?
-    /// Fuente que reemplazaría a otra que ya tienes: espera a que lo confirmes.
+    /// A source that would replace one you already have: waits for your confirmation.
     @State private var pendingImport: SourceImport?
 
     var body: some View {
@@ -28,22 +28,22 @@ struct SettingsView: View {
                 downloadsSection
                 aboutSection
             }
-            .navigationTitle("Ajustes")
-            // No solo `.json`: al descargarlo (por ejemplo desde GitHub en Safari) suele guardarse como texto, o
-            // como `.json.txt`, y saldría en gris. El contenido se valida igual al importar.
+            .navigationTitle(L("Settings"))
+            // Not just `.json`: when downloaded (for example from GitHub in Safari) it's often saved as text, or
+            // as `.json.txt`, and would be greyed out. The content is validated on import either way.
             .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.json, .text, .data]) { result in
                 importFile(result)
             }
-            .alert("Importar desde un enlace", isPresented: $askingForLink) {
+            .alert(L("Import from a link"), isPresented: $askingForLink) {
                 TextField("https://…", text: $linkText)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Button("Importar") { importLink() }
-                Button("Cancelar", role: .cancel) {}
+                Button(L("Import")) { importLink() }
+                Button(L("Cancel"), role: .cancel) {}
             } message: {
-                Text("Pega la dirección https del archivo .json de la fuente.")
+                Text(L("Paste the https address of the source's .json file."))
             }
-            .alert("Fuentes", isPresented: Binding(
+            .alert(L("Sources"), isPresented: Binding(
                 get: { importMessage != nil },
                 set: { if !$0 { importMessage = nil } }
             )) {
@@ -52,34 +52,34 @@ struct SettingsView: View {
                 Text(importMessage ?? "")
             }
             .alert(
-                "¿Reemplazar la fuente?",
+                L("Replace the source?"),
                 isPresented: Binding(
                     get: { pendingImport != nil },
                     set: { if !$0 { pendingImport = nil } }
                 ),
                 presenting: pendingImport
             ) { pending in
-                Button("Reemplazar", role: .destructive) { finishImport(pending, delayed: true) }
-                Button("Cancelar", role: .cancel) {}
+                Button(L("Replace"), role: .destructive) { finishImport(pending, delayed: true) }
+                Button(L("Cancel"), role: .cancel) {}
             } message: { pending in
                 Text(pending.replacementSummary)
             }
             .task(id: app.downloadedIDs) { await reloadSizes() }
             .confirmationDialog(
-                "¿Borrar todas las descargas?",
+                L("Delete all downloads?"),
                 isPresented: $confirmDeleteDownloads,
                 titleVisibility: .visible
             ) {
-                Button("Borrar todo", role: .destructive) {
+                Button(L("Delete all"), role: .destructive) {
                     Task { await app.deleteAllDownloads() }
                 }
             }
         }
     }
 
-    // MARK: - Secciones
+    // MARK: - Sections
 
-    /// Fuentes que vienen en la app: se activan o desactivan (como en Tachiyomi).
+    /// Sources bundled with the app: turned on or off (as in Tachiyomi).
     private var sourceSection: some View {
         let importedIDs = Set(app.customSources.map(\.id))
         return Section {
@@ -87,9 +87,9 @@ struct SettingsView: View {
                 Toggle(source.name, isOn: enabledBinding(source.id))
             }
         } header: {
-            Text("Fuentes")
+            Text(L("Sources"))
         } footer: {
-            Text("Las fuentes desactivadas no aparecen en Buscar. Lo que ya guardaste de ellas (biblioteca y descargas) sigue disponible.")
+            Text(L("Sources that are turned off don't appear in Browse. What you already saved from them (library and downloads) is still available."))
         }
     }
 
@@ -109,7 +109,7 @@ struct SettingsView: View {
                     Button(role: .destructive) {
                         app.removeSource(id: definition.id)
                     } label: {
-                        Label("Quitar", systemImage: "trash")
+                        Label(L("Remove"), systemImage: "trash")
                     }
                 }
             }
@@ -117,63 +117,63 @@ struct SettingsView: View {
                 Button {
                     pickingFile = true
                 } label: {
-                    Label("Desde un archivo…", systemImage: "doc")
+                    Label(L("From a file…"), systemImage: "doc")
                 }
                 Button {
                     linkText = ""
                     askingForLink = true
                 } label: {
-                    Label("Desde un enlace…", systemImage: "link")
+                    Label(L("From a link…"), systemImage: "link")
                 }
                 Button {
                     importClipboard()
                 } label: {
-                    Label("Desde el portapapeles", systemImage: "doc.on.clipboard")
+                    Label(L("From the clipboard"), systemImage: "doc.on.clipboard")
                 }
             } label: {
-                Label("Importar fuente", systemImage: "plus.circle")
+                Label(L("Import source"), systemImage: "plus.circle")
             }
         } header: {
-            Text("Fuentes importadas")
+            Text(L("Imported sources"))
         } footer: {
-            Text("Una fuente es un archivo .json que describe cómo leer una API o una web de manga (formato en docs/FUENTES.md del proyecto). Importa solo archivos de personas de confianza: la fuente decide a qué servidores se conecta la app.")
+            Text(L("A source is a .json file that describes how to read a manga API or website (format in the project's docs/SOURCES.md). Only import files from people you trust: the source decides which servers the app connects to."))
         }
     }
 
     private var imageSection: some View {
         Section {
-            Toggle("Ahorro de datos", isOn: binding(\.useDataSaver))
+            Toggle(L("Data saver"), isOn: binding(\.useDataSaver))
         } header: {
-            Text("Imágenes")
+            Text(L("Images"))
         } footer: {
-            Text("Imágenes comprimidas: gastan menos datos y las descargas ocupan menos espacio, con algo menos de calidad. Se aplica a los capítulos que abras o descargues desde ahora.")
+            Text(L("Compressed images: they use less data and downloads take less space, at slightly lower quality. Applies to chapters you open or download from now on."))
         }
     }
 
     private var downloadsSection: some View {
         Section {
             Stepper(
-                "Capítulos a la vez: \(app.settings.parallelChapters)",
+                L("Chapters at a time: %ld", app.settings.parallelChapters),
                 value: binding(\.parallelChapters),
                 in: AppSettings.maxParallelChaptersRange
             )
-            LabeledContent("Capítulos descargados", value: Self.sizeText(downloadsBytes))
-            LabeledContent("Portadas guardadas", value: Self.sizeText(coversBytes))
-            Button("Borrar todas las descargas", role: .destructive) {
+            LabeledContent(L("Downloaded chapters"), value: Self.sizeText(downloadsBytes))
+            LabeledContent(L("Saved covers"), value: Self.sizeText(coversBytes))
+            Button(L("Delete all downloads"), role: .destructive) {
                 confirmDeleteDownloads = true
             }
             .disabled(downloadsBytes == 0)
         } header: {
-            Text("Descargas y espacio")
+            Text(L("Downloads and storage"))
         } footer: {
-            Text("Más capítulos a la vez baja más rápido pero usa más red y batería.")
+            Text(L("More chapters at a time downloads faster but uses more data and battery."))
         }
     }
 
     private var aboutSection: some View {
         Section {
-            LabeledContent("Versión", value: Self.appVersion)
-            NavigationLink("Licencias") {
+            LabeledContent(L("Version"), value: Self.appVersion)
+            NavigationLink(L("Licenses")) {
                 List(Licenses.all) { entry in
                     NavigationLink(entry.name) {
                         ScrollView {
@@ -187,12 +187,12 @@ struct SettingsView: View {
                         .navigationBarTitleDisplayMode(.inline)
                     }
                 }
-                .navigationTitle("Licencias")
+                .navigationTitle(L("Licenses"))
             }
         } header: {
-            Text("Acerca de")
+            Text(L("About"))
         } footer: {
-            Text("Código abierto con licencia MIT. La app no trae contenido: cada fuente decide qué muestra.")
+            Text(L("Open source under the MIT license. The app ships no content: each source decides what it shows."))
         }
     }
 
@@ -203,7 +203,7 @@ struct SettingsView: View {
         return "\(version) (\(build))"
     }
 
-    // MARK: - Ayudas
+    // MARK: - Helpers
 
     private func enabledBinding(_ id: String) -> Binding<Bool> {
         Binding(
@@ -219,7 +219,7 @@ struct SettingsView: View {
         )
     }
 
-    // MARK: - Importar fuentes
+    // MARK: - Importing sources
 
     private func importFile(_ result: Result<URL, Error>) {
         switch result {
@@ -229,7 +229,7 @@ struct SettingsView: View {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             do {
-                // Antes de leerlo: si se elige por error un archivo enorme, no se carga en memoria.
+                // Before reading it: if a huge file is picked by mistake, it isn't loaded into memory.
                 let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
                 guard size <= SourceDefinition.maxFileSize else { throw SourceDefinitionError.tooLarge }
                 let data = try Data(contentsOf: url)
@@ -243,7 +243,7 @@ struct SettingsView: View {
     private func importLink() {
         let text = linkText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: text) else {
-            importMessage = "Esa dirección no es válida."
+            importMessage = L("That address isn't valid.")
             return
         }
         Task {
@@ -257,7 +257,7 @@ struct SettingsView: View {
 
     private func importClipboard() {
         guard let text = UIPasteboard.general.string, let data = text.data(using: .utf8) else {
-            importMessage = "El portapapeles está vacío."
+            importMessage = L("The clipboard is empty.")
             return
         }
         do {
@@ -267,7 +267,7 @@ struct SettingsView: View {
         }
     }
 
-    /// Guarda la fuente, o pide confirmación si reemplazaría a otra que ya tienes.
+    /// Saves the source, or asks for confirmation if it would replace one you already have.
     private func handle(_ pending: SourceImport) {
         if pending.needsConfirmation {
             pendingImport = pending
@@ -276,15 +276,15 @@ struct SettingsView: View {
         }
     }
 
-    /// - Parameter delayed: al venir del aviso de confirmación, el mensaje espera a que ese aviso se
-    ///   cierre (SwiftUI no muestra una alerta mientras otra se está cerrando).
+    /// - Parameter delayed: when coming from the confirmation alert, the message waits for that alert to
+    ///   close (SwiftUI doesn't show an alert while another one is closing).
     private func finishImport(_ pending: SourceImport, delayed: Bool) {
         let message: String
         do {
             let definition = try app.confirmImport(pending)
             message = pending.needsConfirmation
-                ? "Fuente «\(definition.name)» actualizada."
-                : "Fuente «\(definition.name)» importada."
+                ? L("Source “%@” updated.", definition.name)
+                : L("Source “%@” imported.", definition.name)
         } catch {
             message = error.localizedDescription
         }

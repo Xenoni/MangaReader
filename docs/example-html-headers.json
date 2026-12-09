@@ -1,10 +1,10 @@
 {
-  "id": "ejemplo-cabeceras",
-  "name": "Ejemplo con cabeceras",
+  "id": "example-headers",
+  "name": "Headers example",
   "version": 1,
   "type": "html",
-  "baseURL": "https://lector.example.org",
-  "imageHeaders": { "Referer": "https://lector.example.org/" },
+  "baseURL": "https://reader.example.org",
+  "imageHeaders": { "Referer": "https://reader.example.org/" },
   "popular": {
     "url": "/mangas/new?page={page}",
     "list": "div.grid.grid-cols-2 > div",

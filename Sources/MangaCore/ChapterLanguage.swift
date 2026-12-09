@@ -1,7 +1,8 @@
 import Foundation
 
-/// Idiomas de los capítulos de un manga: nombres para mostrar y elección por defecto.
+/// Chapter languages of a manga: display names and the default choice.
 public enum ChapterLanguage {
+    /// Each language by its own name (endonym), except where noted.
     private static let names: [String: String] = [
         "es-la": "Español (Latinoamérica)",
         "es": "Español (España)",
@@ -14,7 +15,7 @@ public enum ChapterLanguage {
         "ru": "Русский",
         "id": "Bahasa Indonesia",
         "ja": "日本語",
-        "ja-ro": "Japonés romanizado",
+        "ja-ro": L("Romanized Japanese"),
         "ko": "한국어",
         "zh": "中文 (简体)",
         "zh-hk": "中文 (繁體)",
@@ -27,7 +28,7 @@ public enum ChapterLanguage {
         "nl": "Nederlands",
     ]
 
-    /// Nombre legible de un código de idioma (si no lo conocemos, el propio código).
+    /// Readable name of a language code (the code itself if unknown).
     public static func name(for code: String) -> String {
         if let known = names[code.lowercased()] { return known }
         let base = String(code.split(separator: "-").first ?? Substring(code))
@@ -37,7 +38,7 @@ public enum ChapterLanguage {
         return code
     }
 
-    /// Ordena los códigos: primero los de `preferred` (en ese orden) y luego el resto por nombre.
+    /// Sorts the codes: first those in `preferred` (in that order), then the rest by name.
     public static func sorted(_ codes: [String], preferred: [String] = ["es-la", "es", "en"]) -> [String] {
         var seen = Set<String>()
         let unique = codes.filter { seen.insert($0).inserted }
@@ -46,8 +47,8 @@ public enum ChapterLanguage {
         return first + rest
     }
 
-    /// Idiomas que prefiere quien usa el iPhone, con sus variantes de MangaDex, y el inglés al final.
-    /// - Parameter systemLanguages: por ejemplo `Locale.preferredLanguages` ("es-CO", "en-US").
+    /// The iPhone user's preferred languages, with their MangaDex variants, and English last.
+    /// - Parameter systemLanguages: for example `Locale.preferredLanguages` ("es-CO", "en-US").
     public static func preferredCodes(systemLanguages: [String] = Locale.preferredLanguages) -> [String] {
         var result: [String] = []
         func add(_ code: String) { if !result.contains(code) { result.append(code) } }
@@ -65,8 +66,8 @@ public enum ChapterLanguage {
         return result
     }
 
-    /// Idioma con el que se abre un manga que todavía no has configurado:
-    /// el primero de `preferred` que exista; si ninguno existe, el primero de la lista.
+    /// Language a manga opens in before you choose one: the first of `preferred` that exists;
+    /// if none does, the first available.
     public static func defaultChoice(available: [String], preferred: [String]) -> String? {
         for code in preferred where available.contains(code) { return code }
         return available.first

@@ -1,13 +1,13 @@
 import Foundation
 
-/// Lee valores de una respuesta JSON ya convertida a diccionarios y arreglos.
+/// Reads values from a JSON response already turned into dictionaries and arrays.
 ///
-/// Rutas:
-///  - `a.b.c`            claves anidadas
-///  - `list.0.name`      posición dentro de un arreglo
-///  - `rel[type=cover].x` el primer elemento del arreglo `rel` cuyo campo `type` valga `cover`
-///  - `.`                el elemento actual
-///  - `$.a.b`            empieza desde la respuesta completa
+/// Paths:
+///  - `a.b.c`            nested keys
+///  - `list.0.name`      position in an array
+///  - `rel[type=cover].x` the first element of array `rel` whose `type` field is `cover`
+///  - `.`                the current element
+///  - `$.a.b`            starts from the whole response
 enum JSONPath {
     static func resolve(_ expression: String, item: Any?, root: Any?) -> Any? {
         let text = expression.trimmingCharacters(in: .whitespaces)
@@ -30,7 +30,7 @@ enum JSONPath {
         return current
     }
 
-    /// Convierte un valor JSON a texto. Los vacíos y `null` dan `nil`.
+    /// Turns a JSON value into text. Empty values and `null` give `nil`.
     static func string(from value: Any?) -> String? {
         switch value {
         case let text as String:
@@ -50,7 +50,7 @@ enum JSONPath {
         }
     }
 
-    /// Resuelve una ruta o una plantilla (`"https://x/{id}/{cover}"`) a texto.
+    /// Resolves a path or a template (`"https://x/{id}/{cover}"`) to text.
     static func text(_ spec: String, item: Any?, root: Any?) -> String? {
         if spec.contains("{") {
             return expandTemplate(spec, item: item, root: root)
@@ -58,7 +58,7 @@ enum JSONPath {
         return string(from: resolve(spec, item: item, root: root))
     }
 
-    /// Prueba cada opción en orden y devuelve la primera que dé un texto.
+    /// Tries each option in order and returns the first one that yields text.
     static func first(_ spec: FieldSpec, item: Any?, root: Any?) -> String? {
         for option in spec.options {
             if let value = text(option, item: item, root: root) { return value }
@@ -66,7 +66,7 @@ enum JSONPath {
         return nil
     }
 
-    /// Reemplaza cada `{ruta}` por su valor. Si alguna no existe, la plantilla entera falla.
+    /// Replaces each `{path}` with its value. If any is missing, the whole template fails.
     static func expandTemplate(_ template: String, item: Any?, root: Any?) -> String? {
         var output = ""
         var rest = Substring(template)
@@ -82,7 +82,7 @@ enum JSONPath {
         return output
     }
 
-    // MARK: - Interno
+    // MARK: - Internals
 
     private static func step(_ part: String, in value: Any) -> Any? {
         var name = part

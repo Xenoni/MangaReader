@@ -3,7 +3,7 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Fuente basada en la API pública de MangaDex (https://api.mangadex.org).
+/// Source built on MangaDex's public API (https://api.mangadex.org).
 public struct MangaDexSource: Source {
     public let id = "mangadex"
     public let name = "MangaDex"
@@ -16,9 +16,9 @@ public struct MangaDexSource: Source {
     private let pageSize: Int
 
     /// - Parameters:
-    ///   - languages: idiomas de traducción en orden de preferencia.
+    ///   - languages: translation languages in order of preference.
     ///   - contentRatings: "safe", "suggestive", "erotica", "pornographic".
-    ///   - useDataSaver: true para imágenes comprimidas (menos datos).
+    ///   - useDataSaver: true for compressed images (less data).
     public init(
         client: HTTPClient = URLSessionClient(),
         baseURL: URL = URL(string: "https://api.mangadex.org")!,
@@ -55,13 +55,13 @@ public struct MangaDexSource: Source {
         try await chapters(for: manga, language: nil)
     }
 
-    /// Códigos de idioma en los que el manga tiene capítulos, con los más habituales primero.
+    /// Language codes the manga has chapters in, the most common first.
     public func availableLanguages(for manga: Manga) async throws -> [String] {
         let one: MDOne<MDEntity<MDMangaAttributes>> = try await get("manga/\(manga.id)", query: [])
         return ChapterLanguage.sorted(one.data.attributes.availableTranslatedLanguages)
     }
 
-    /// - Parameter language: un solo idioma; con `nil` se usan los idiomas con los que se creó la fuente.
+    /// - Parameter language: a single language; with `nil`, the languages the source was created with.
     public func chapters(for manga: Manga, language: String?) async throws -> [Chapter] {
         let wanted = language.map { [$0] } ?? languages
         var result: [Chapter] = []
@@ -82,7 +82,7 @@ public struct MangaDexSource: Source {
                 try await get("manga/\(manga.id)/feed", query: query)
 
             result += list.data.compactMap { entity in
-                // Capítulos alojados en webs externas no tienen páginas propias.
+                // Chapters hosted on external sites have no pages of their own.
                 guard entity.attributes.externalUrl == nil else { return nil }
                 return Self.mapChapter(entity, mangaID: manga.id)
             }
@@ -117,8 +117,8 @@ public struct MangaDexSource: Source {
         ]
         query += extra
         query += contentRatings.map { URLQueryItem(name: "contentRating[]", value: $0) }
-        // Sin filtro de idioma: muchos mangas solo existen en inglés u otros idiomas y también
-        // deben aparecer. El idioma se elige dentro de cada manga.
+        // No language filter: many mangas only exist in English or other languages and must
+        // show up too. The language is chosen inside each manga.
 
         let list: MDList<MDEntity<MDMangaAttributes>> = try await get("manga", query: query)
         return list.data.map(mapManga)
@@ -133,7 +133,7 @@ public struct MangaDexSource: Source {
         guard let url = components?.url else { throw SourceError.invalidURL }
 
         var request = URLRequest(url: url)
-        // MangaDex pide un User-Agent propio y descriptivo.
+        // MangaDex asks for a custom, descriptive User-Agent.
         request.setValue("MangaReaderPersonal/1.0", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await client.data(for: request)
@@ -173,16 +173,16 @@ public struct MangaDexSource: Source {
         )
     }
 
-    /// Título principal: el inglés si existe, si no el romanizado, si no cualquiera.
+    /// Main title: English if there is one, else the romanized one, else any.
     static func mainTitle(_ values: [String: String]) -> String {
         for key in ["en", "ja-ro"] {
             if let value = values[key], !value.isEmpty { return value }
         }
-        return values.keys.sorted().compactMap { values[$0] }.first { !$0.isEmpty } ?? "Sin título"
+        return values.keys.sorted().compactMap { values[$0] }.first { !$0.isEmpty } ?? L("Untitled")
     }
 
-    /// Primer título alternativo de cada idioma. El título principal solo rellena
-    /// los idiomas que no tengan alternativo (su clave "en" suele ser el romanizado).
+    /// First alternative title of each language. The main title only fills
+    /// languages without an alternative (its "en" key is usually the romanized one).
     static func altTitles(of attributes: MDMangaAttributes) -> [String: String] {
         var result: [String: String] = [:]
         for map in attributes.altTitles {
@@ -197,7 +197,7 @@ public struct MangaDexSource: Source {
         return result
     }
 
-    /// Vuelve a pedir los datos de mangas ya guardados (títulos en otros idiomas, portada...).
+    /// Fetches saved mangas again (titles in other languages, cover...).
     public func details(for mangas: [Manga]) async throws -> [Manga] {
         let ids = mangas.filter { $0.sourceID == id }.map(\.id)
         var result: [Manga] = []
@@ -211,7 +211,7 @@ public struct MangaDexSource: Source {
                 URLQueryItem(name: "includes[]", value: "cover_art"),
             ]
             query += chunk.map { URLQueryItem(name: "ids[]", value: $0) }
-            // Todas las clasificaciones: lo ya guardado no debe desaparecer al refrescar.
+            // Every content rating: saved mangas must not disappear on refresh.
             query += ["safe", "suggestive", "erotica", "pornographic"]
                 .map { URLQueryItem(name: "contentRating[]", value: $0) }
 
@@ -239,7 +239,7 @@ public struct MangaDexSource: Source {
     }
 }
 
-// MARK: - DTOs de la API (internos)
+// MARK: - API DTOs (internal)
 
 struct MDList<T: Decodable>: Decodable {
     let data: [T]
@@ -265,7 +265,7 @@ struct MDRelationship: Decodable {
 struct MDRelationshipAttributes: Decodable {
     let fileName: String?
 
-    // Otras relaciones (autor, etc.) traen atributos distintos: se ignoran.
+    // Other relationships (author, etc.) carry different attributes: ignored.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         fileName = try? container.decode(String.self, forKey: .fileName)
@@ -283,7 +283,7 @@ struct MDMangaAttributes: Decodable {
 
     enum CodingKeys: String, CodingKey { case title, altTitles, description, status, availableTranslatedLanguages }
 
-    // MangaDex a veces devuelve [] en vez de {} en campos vacíos: se tolera.
+    // MangaDex sometimes returns [] instead of {} for empty fields: tolerated.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         title = (try? container.decode([String: String].self, forKey: .title)) ?? [:]

@@ -2,10 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Tarea de descargas en segundo plano (iOS 26). Debe ser: <bundleID>.download -->
+	<!-- Background download task (iOS 26). Must be: <bundleID>.download -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.xenon.MangaReader.download</string>
+	</array>
+	<!-- Interface languages: English (base) and Spanish, following the device language. -->
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
 	</array>
 </dict>
 </plist>

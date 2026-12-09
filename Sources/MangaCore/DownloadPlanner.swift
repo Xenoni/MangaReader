@@ -1,14 +1,14 @@
 import Foundation
 
-/// Decide qué capítulos conviene encolar para descargar. Lógica pura, sin red ni disco.
+/// Decides which chapters to queue for download. Pure logic, no network or disk.
 ///
-/// Todas las listas de capítulos van en orden de lectura (del más antiguo al más nuevo).
+/// Every chapter list is in reading order (oldest first).
 public enum DownloadPlanner {
-    /// Capítulos que todavía se pueden descargar: ni descargados ni ya en cola.
+    /// Chapters that can still be downloaded: neither downloaded nor already queued.
     /// - Parameters:
-    ///   - unavailable: IDs de capítulos que se deben saltar (descargados o en curso).
-    ///   - readIDs: capítulos leídos; solo se usan si `unreadOnly` es `true`.
-    ///   - limit: máximo de capítulos a devolver (`nil` = todos).
+    ///   - unavailable: IDs of chapters to skip (downloaded or in progress).
+    ///   - readIDs: read chapters; only used when `unreadOnly` is `true`.
+    ///   - limit: maximum number of chapters to return (`nil` = all).
     public static func pending(
         in chapters: [Chapter],
         excluding unavailable: Set<String>,
@@ -23,8 +23,8 @@ public enum DownloadPlanner {
         return Array(result.prefix(max(0, limit)))
     }
 
-    /// El capítulo `chapterID` y todos los siguientes (más nuevos) que se pueden descargar.
-    /// Devuelve una lista vacía si el capítulo no está en `chapters`.
+    /// Chapter `chapterID` and every later (newer) one that can be downloaded.
+    /// Returns an empty list if the chapter isn't in `chapters`.
     public static func fromChapter(
         _ chapterID: String,
         in chapters: [Chapter],
@@ -34,7 +34,7 @@ public enum DownloadPlanner {
         return chapters[start...].filter { !unavailable.contains($0.id) }
     }
 
-    /// De una selección de IDs, los capítulos que se pueden descargar, en orden de lectura.
+    /// From a selection of IDs, the chapters that can be downloaded, in reading order.
     public static func selected(
         _ ids: Set<String>,
         in chapters: [Chapter],
@@ -44,10 +44,10 @@ public enum DownloadPlanner {
     }
 }
 
-/// Lleva la cuenta de una tanda de descargas para calcular un único progreso global.
-/// Una tanda empieza al encolar el primer capítulo y termina cuando no queda ninguno.
+/// Keeps count of a batch of downloads to compute a single overall progress.
+/// A batch starts when the first chapter is queued and ends when none is left.
 public struct DownloadBatch: Equatable, Sendable {
-    /// Cómo terminó un capítulo de la tanda.
+    /// How a chapter of the batch ended.
     public enum Outcome: Sendable {
         case succeeded, failed, cancelled
     }
@@ -62,12 +62,12 @@ public struct DownloadBatch: Equatable, Sendable {
     public var isFinished: Bool { total > 0 && finished >= total }
     public var remaining: Int { max(0, total - finished) }
 
-    /// Se encola un capítulo.
+    /// A chapter was queued.
     public mutating func add() {
         total += 1
     }
 
-    /// Un capítulo terminó, falló o se canceló.
+    /// A chapter finished, failed or was cancelled.
     public mutating func complete(_ outcome: Outcome = .succeeded) {
         guard finished < total else { return }
         finished += 1
@@ -85,24 +85,23 @@ public struct DownloadBatch: Equatable, Sendable {
         failed = 0
     }
 
-    /// Texto para la notificación de fin de tanda, o `nil` si no hay nada que contar
-    /// (por ejemplo, si todo se canceló).
+    /// Text for the end-of-batch notification, or `nil` if there is nothing to tell
+    /// (for example, if everything was cancelled).
     public var summary: String? {
-        func chapters(_ count: Int) -> String { count == 1 ? "1 capítulo" : "\(count) capítulos" }
         switch (succeeded, failed) {
         case (0, 0):
             return nil
         case (let ok, 0):
-            return ok == 1 ? "Se descargó 1 capítulo" : "Se descargaron \(ok) capítulos"
+            return ok == 1 ? L("1 chapter downloaded") : L("%ld chapters downloaded", ok)
         case (0, let bad):
-            return "No se pudo descargar \(chapters(bad))"
+            return bad == 1 ? L("Couldn't download 1 chapter") : L("Couldn't download %ld chapters", bad)
         case (let ok, let bad):
-            return "Se descargaron \(chapters(ok)) y \(bad == 1 ? "1 falló" : "\(bad) fallaron")"
+            return L("Downloaded: %ld · failed: %ld", ok, bad)
         }
     }
 
-    /// Progreso global entre 0 y 1.
-    /// - Parameter inFlight: fracción (0...1) de cada capítulo que sigue en cola o descargándose.
+    /// Overall progress between 0 and 1.
+    /// - Parameter inFlight: fraction (0...1) of each chapter still queued or downloading.
     public func fraction(inFlight: [Double]) -> Double {
         guard total > 0 else { return 0 }
         let partial = inFlight.reduce(0) { $0 + min(1, max(0, $1)) }

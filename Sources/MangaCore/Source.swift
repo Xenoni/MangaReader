@@ -1,8 +1,7 @@
 import Foundation
 
-/// Contrato que cumple cada fuente de manga (MangaDex, otras webs, etc.).
-/// Para añadir una fuente nueva: crea un struct que cumpla este protocolo
-/// y regístralo en `SourceRegistry`.
+/// What every manga source implements (MangaDex, imported sources...).
+/// To add a source in code: write a type that conforms to this protocol and register it in `SourceRegistry`.
 public protocol Source: Sendable {
     var id: String { get }
     var name: String { get }
@@ -12,16 +11,16 @@ public protocol Source: Sendable {
     func chapters(for manga: Manga) async throws -> [Chapter]
     func pages(for chapter: Chapter) async throws -> [Page]
 
-    /// Vuelve a pedir los datos de mangas ya guardados. Por defecto no hace nada.
+    /// Fetches saved mangas again to refresh their data. Does nothing by default.
     func details(for mangas: [Manga]) async throws -> [Manga]
 
-    /// Códigos de idioma en los que el manga tiene capítulos. Vacío = la fuente no distingue idiomas.
+    /// Language codes the manga has chapters in. Empty = the source doesn't tell languages apart.
     func availableLanguages(for manga: Manga) async throws -> [String]
 
-    /// Cabeceras que exige la fuente para servir sus imágenes (portadas y páginas). Normalmente vacío.
+    /// Headers the source requires to serve its images (covers and pages). Usually empty.
     var imageHeaders: [String: String] { get }
 
-    /// Capítulos en un idioma concreto. Con `nil`, o en una fuente sin idiomas, devuelve todos.
+    /// Chapters in one language. With `nil`, or for a source without languages, returns all of them.
     func chapters(for manga: Manga, language: String?) async throws -> [Chapter]
 }
 
@@ -34,19 +33,19 @@ public extension Source {
     }
 }
 
-/// Lista de fuentes disponibles en la app.
+/// The sources available in the app.
 public struct SourceRegistry: Sendable {
     public let sources: [any Source]
 
     public init(sources: [any Source] = [MangaDexSource()]) {
-        precondition(!sources.isEmpty, "Debe haber al menos una fuente")
+        precondition(!sources.isEmpty, "There must be at least one source")
         self.sources = sources
     }
 
-    /// Registro con las fuentes configuradas según los ajustes del usuario.
+    /// Registry with the sources set up according to the user's settings.
     /// - Parameters:
-    ///   - custom: fuentes importadas por el usuario (ver `SourceDefinition`).
-    ///   - builtIn: fuentes que vienen incluidas en la app. Tienen prioridad sobre las importadas con el mismo id.
+    ///   - custom: sources imported by the user (see `SourceDefinition`).
+    ///   - builtIn: sources included in the app. They win over imported ones with the same id.
     public static func make(
         settings: AppSettings,
         custom: [SourceDefinition] = [],
@@ -73,7 +72,7 @@ public struct SourceRegistry: Sendable {
 
     public var defaultSource: any Source { sources[0] }
 
-    /// Las fuentes que no están desactivadas (las que se ofrecen en Buscar).
+    /// Sources that aren't turned off (the ones offered in Browse).
     public func enabledSources(disabled: [String]) -> [any Source] {
         sources.filter { !disabled.contains($0.id) }
     }
@@ -82,7 +81,7 @@ public struct SourceRegistry: Sendable {
         sources.first { $0.id == id }
     }
 
-    /// La fuente con ese ID, o la primera si ya no existe (por ejemplo, una importada que se borró).
+    /// The source with that ID, or the first one if it no longer exists (for example, a removed import).
     public func sourceOrDefault(id: String) -> any Source {
         source(id: id) ?? defaultSource
     }

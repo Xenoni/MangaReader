@@ -1,8 +1,8 @@
 #!/bin/sh
-# Rechaza un commit que añada secretos (claves, tokens, certificados).
-# Actívalo una vez por clon:  git config core.hooksPath .githooks
+# Rejects a commit that adds secrets (keys, tokens, certificates).
+# Enable it once per clone:  git config core.hooksPath .githooks
 if ! command -v gitleaks >/dev/null 2>&1; then
-    echo "pre-commit: falta gitleaks (https://github.com/gitleaks/gitleaks). Instálalo o desactiva el hook." >&2
+    echo "pre-commit: gitleaks is missing (https://github.com/gitleaks/gitleaks). Install it or disable the hook." >&2
     exit 1
 fi
 exec gitleaks git --pre-commit --staged --redact --no-banner \

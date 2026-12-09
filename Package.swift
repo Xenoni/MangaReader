@@ -4,37 +4,39 @@ import PackageDescription
 
 let package = Package(
     name: "MangaReader",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v17),
     ],
     products: [
-        // La app principal. xtool la empaqueta como .app (ver `product:` en xtool.yml).
+        // The main app. xtool packages it as a .app (see `product:` in xtool.yml).
         .library(
             name: "MangaReader",
             targets: ["MangaReader"]
         ),
-        // Solo la usa el proyecto de CI (project.yml) para enlazar la lógica.
+        // Only used by the CI project (project.yml) to link the logic.
         .library(
             name: "MangaCore",
             targets: ["MangaCore"]
         ),
     ],
     dependencies: [
-        // Lectura de HTML con selectores CSS, para las fuentes importadas de tipo «html».
-        // Versión exacta: cambiarla es una decisión revisada (Package.resolved y el CI fijan su commit).
+        // HTML parsing with CSS selectors, for imported "html" sources.
+        // Exact version: changing it is a reviewed decision (Package.resolved and CI pin its commit).
         .package(url: "https://github.com/scinfu/SwiftSoup.git", exact: "2.14.3"),
     ],
     targets: [
-        // Lógica pura (modelos, fuentes, biblioteca). Sin SwiftUI, así que
-        // compila y se prueba en Linux con `swift test`.
+        // Pure logic (models, sources, library) and the app's texts. No SwiftUI, so
+        // it builds and is tested on Linux with `swift test`.
         .target(
             name: "MangaCore",
             dependencies: [
                 .product(name: "SwiftSoup", package: "SwiftSoup"),
-            ]
+            ],
+            resources: [.process("Resources")]
         ),
-        // UI SwiftUI. Todo el código está dentro de `#if canImport(SwiftUI)`
-        // para que el paquete también compile en Linux al correr los tests.
+        // SwiftUI UI. All its code is inside `#if canImport(SwiftUI)`
+        // so the package also builds on Linux when running the tests.
         .target(
             name: "MangaReader",
             dependencies: ["MangaCore"]
@@ -44,7 +46,7 @@ let package = Package(
             dependencies: ["MangaCore"]
         ),
     ],
-    // Modo Swift 5 para evitar errores de concurrencia estricta mientras
-    // el proyecto es pequeño. Puedes pasar a .v6 más adelante.
+    // Swift 5 mode, to avoid strict-concurrency errors while
+    // the project is small. It can move to .v6 later.
     swiftLanguageModes: [.v5]
 )

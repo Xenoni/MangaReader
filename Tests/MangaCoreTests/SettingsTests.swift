@@ -39,7 +39,7 @@ final class SettingsTests: XCTestCase {
     func testCorruptFileGivesDefaults() throws {
         let file = tempFile()
         defer { try? FileManager.default.removeItem(at: file) }
-        try Data("esto no es json".utf8).write(to: file)
+        try Data("this is not json".utf8).write(to: file)
 
         XCTAssertEqual(SettingsStore(fileURL: file).load(), AppSettings())
     }
@@ -76,31 +76,31 @@ final class SettingsTests: XCTestCase {
         XCTAssertFalse(loaded.chapterLanguages.isEmpty)
     }
 
-    // MARK: - Efecto en MangaDex
+    // MARK: - Effect on MangaDex
 
     func testDisabledSourcesSurviveSavingAndDefaultToNone() throws {
         XCTAssertEqual(AppSettings().disabledSourceIDs, [])
-        XCTAssertTrue(AppSettings().isSourceEnabled("ejemplo-cabeceras"))
+        XCTAssertTrue(AppSettings().isSourceEnabled("example-headers"))
 
         let file = tempFile()
         defer { try? FileManager.default.removeItem(at: file) }
         let store = SettingsStore(fileURL: file)
-        store.save(AppSettings(disabledSourceIDs: ["ejemplo-cabeceras"]))
+        store.save(AppSettings(disabledSourceIDs: ["example-headers"]))
 
         let loaded = store.load()
-        XCTAssertEqual(loaded.disabledSourceIDs, ["ejemplo-cabeceras"])
-        XCTAssertFalse(loaded.isSourceEnabled("ejemplo-cabeceras"))
+        XCTAssertEqual(loaded.disabledSourceIDs, ["example-headers"])
+        XCTAssertFalse(loaded.isSourceEnabled("example-headers"))
         XCTAssertTrue(loaded.isSourceEnabled("mangadex"))
     }
 
     func testOldFileWithoutDisabledSourcesKeepsEverythingEnabled() throws {
         let file = tempFile()
         defer { try? FileManager.default.removeItem(at: file) }
-        try Data(#"{ "selectedSourceID": "ejemplo-html" }"#.utf8).write(to: file)
+        try Data(#"{ "selectedSourceID": "example-html" }"#.utf8).write(to: file)
 
         let loaded = SettingsStore(fileURL: file).load()
 
-        XCTAssertEqual(loaded.selectedSourceID, "ejemplo-html")
+        XCTAssertEqual(loaded.selectedSourceID, "example-html")
         XCTAssertEqual(loaded.disabledSourceIDs, [])
     }
 
@@ -153,6 +153,6 @@ final class SettingsTests: XCTestCase {
 
     func testSourceOrDefaultFallsBack() {
         let registry = SourceRegistry.make(settings: AppSettings())
-        XCTAssertEqual(registry.sourceOrDefault(id: "ya-no-existe").id, "mangadex")
+        XCTAssertEqual(registry.sourceOrDefault(id: "no-longer-exists").id, "mangadex")
     }
 }

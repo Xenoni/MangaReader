@@ -1,7 +1,7 @@
-# Avisos de terceros
+# Third-party notices
 
-MangaReader se distribuye con este componente de terceros. La app muestra este mismo aviso en
-**Ajustes › Acerca de › Licencias** (`Sources/MangaCore/Licenses.swift`; un test comprueba que coinciden).
+MangaReader is distributed with this third-party component. The app shows this same notice under
+**Settings › About › Licenses** (`Sources/MangaCore/Licenses.swift`; a test checks that they match).
 
 ## SwiftSoup 2.14.3
 

@@ -5,7 +5,7 @@ import FoundationNetworking
 #endif
 @testable import MangaCore
 
-// MARK: - Tamaño de las imágenes
+// MARK: - Image size
 
 final class ImageLimitsTests: XCTestCase {
     private func size(_ width: Int, _ height: Int, _ target: ImageLimits.Target = ImageLimits.page) -> ImageLimits.Size? {
@@ -17,7 +17,7 @@ final class ImageLimitsTests: XCTestCase {
     }
 
     func testLongVerticalStripsKeepTheirWidth() {
-        // Tira de webtoon típica: 720 × 30 000 = 21,6 MP, por debajo del límite.
+        // Typical webtoon strip: 720 × 30,000 = 21.6 MP, below the limit.
         XCTAssertEqual(size(720, 30_000), .init(width: 720, height: 30_000))
     }
 
@@ -28,7 +28,7 @@ final class ImageLimitsTests: XCTestCase {
     func testVeryTallImagesAreReducedUntilTheyFit() throws {
         let result = try XCTUnwrap(size(2_000, 90_000))
         XCTAssertLessThanOrEqual(result.width * result.height, ImageLimits.page.maxPixels)
-        // Mantiene la proporción (con un margen por el redondeo).
+        // Keeps the aspect ratio (with some slack for rounding).
         XCTAssertEqual(Double(result.height) / Double(result.width), 45, accuracy: 0.1)
     }
 
@@ -41,7 +41,7 @@ final class ImageLimitsTests: XCTestCase {
     func testDecompressionBombsAreRejected() {
         XCTAssertNil(size(30_000, 30_000))          // 900 MP
         XCTAssertNil(size(1, 100_001))              // lado demasiado largo
-        XCTAssertNil(size(Int.max, Int.max))        // desbordaría al multiplicar
+        XCTAssertNil(size(Int.max, Int.max))        // would overflow when multiplying
         XCTAssertNil(size(0, 100))
         XCTAssertNil(size(100, -1))
     }
@@ -69,7 +69,7 @@ final class CookielessSessionTests: XCTestCase {
     }
 }
 
-// MARK: - Confirmación al reemplazar una fuente
+// MARK: - Confirmation when replacing a source
 
 final class SourceImportTests: XCTestCase {
     private var directory: URL!
@@ -119,38 +119,38 @@ final class SourceImportTests: XCTestCase {
         let store = SourceStore(directory: directory)
         try store.add(source(name: "Demo", version: 1))
 
-        let pending = try store.prepare(source(name: "Demo nueva", version: 2))
+        let pending = try store.prepare(source(name: "New demo", version: 2))
 
         XCTAssertTrue(pending.needsConfirmation)
         XCTAssertEqual(pending.replacing?.name, "Demo")
         XCTAssertFalse(pending.addsHosts)
-        XCTAssertTrue(pending.replacementSummary.contains("«Demo»"))
-        XCTAssertTrue(pending.replacementSummary.contains("«Demo nueva»"))
-        XCTAssertTrue(pending.replacementSummary.contains("Versión: 1 → 2."))
-        XCTAssertTrue(pending.replacementSummary.contains("Servidores: api.demo.org"))
-        XCTAssertEqual(store.list().first?.name, "Demo")   // sin confirmar, no cambia nada
+        XCTAssertTrue(pending.replacementSummary.contains("“Demo”"))
+        XCTAssertTrue(pending.replacementSummary.contains("“New demo”"))
+        XCTAssertTrue(pending.replacementSummary.contains("Version: 1 → 2."))
+        XCTAssertTrue(pending.replacementSummary.contains("Servers: api.demo.org"))
+        XCTAssertEqual(store.list().first?.name, "Demo")   // unconfirmed, nothing changes
     }
 
     func testANewServerIsHighlighted() throws {
         let store = SourceStore(directory: directory)
         try store.add(source())
 
-        let pending = try store.prepare(source(pagesURL: "https://otro-servidor.example/{id}"))
+        let pending = try store.prepare(source(pagesURL: "https://other-server.example/{id}"))
 
         XCTAssertTrue(pending.addsHosts)
-        XCTAssertEqual(pending.hosts, ["api.demo.org", "otro-servidor.example"])
-        XCTAssertTrue(pending.replacementSummary.contains("⚠️ Cambian los servidores."))
-        XCTAssertTrue(pending.replacementSummary.contains("Antes: api.demo.org"))
-        XCTAssertTrue(pending.replacementSummary.contains("Ahora: api.demo.org, otro-servidor.example"))
+        XCTAssertEqual(pending.hosts, ["api.demo.org", "other-server.example"])
+        XCTAssertTrue(pending.replacementSummary.contains("⚠️ The servers change."))
+        XCTAssertTrue(pending.replacementSummary.contains("Before: api.demo.org"))
+        XCTAssertTrue(pending.replacementSummary.contains("Now: api.demo.org, other-server.example"))
     }
 
     func testConfirmingReplacesTheSource() throws {
         let store = SourceStore(directory: directory)
         try store.add(source(name: "Demo"))
 
-        try store.save(try store.prepare(source(name: "Demo nueva")))
+        try store.save(try store.prepare(source(name: "New demo")))
 
-        XCTAssertEqual(store.list().map(\.name), ["Demo nueva"])
+        XCTAssertEqual(store.list().map(\.name), ["New demo"])
     }
 
     func testMangaDexCannotBeImportedOver() {

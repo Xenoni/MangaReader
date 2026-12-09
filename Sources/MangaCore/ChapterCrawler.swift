@@ -3,16 +3,15 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Recorrido de capítulos repartidos en varias páginas y reintentos, compartido por las fuentes
-/// de tipo JSON y HTML.
+/// Walks chapter lists spread over several pages, with retries. Shared by JSON and HTML sources.
 enum ChapterCrawler {
-    /// Páginas que se piden a la vez.
+    /// Pages requested at the same time.
     static let batchSize = 4
-    /// Tope de seguridad de páginas por manga.
+    /// Safety cap on pages per manga.
     static let maxPages = 200
 
-    /// Pide las páginas `start`, `start + 1`… (por lotes) hasta `last` o hasta que una no aporta capítulos
-    /// nuevos: muchas webs, al pedir una página que no existe, devuelven la última repetida o una lista vacía.
+    /// Requests pages `start`, `start + 1`… (in batches) up to `last`, or until one brings no new chapters:
+    /// many sites answer a page that doesn't exist with the last one again, or with an empty list.
     static func crawl(
         from start: Int = 1,
         through last: Int = ChapterCrawler.maxPages,
@@ -50,8 +49,8 @@ enum ChapterCrawler {
         return result
     }
 
-    /// Un fallo pasajero (tiempo agotado, 429, 5xx) no debe tumbar toda la lista: se reintenta dos
-    /// veces más, esperando un poco entre intentos.
+    /// A passing failure (timeout, 429, 5xx) must not sink the whole list: it is retried twice more,
+    /// waiting a little between attempts.
     static func withRetries<T>(_ operation: () async throws -> T) async throws -> T {
         var attempt = 1
         while true {

@@ -1,16 +1,26 @@
 import Foundation
 
-/// Preferencias de la app. Se guardan en un archivo JSON (ver `SettingsStore`).
+/// App preferences, saved to a JSON file (see `SettingsStore`).
 public struct AppSettings: Codable, Equatable, Sendable {
-    /// Idioma preferido para los títulos de los mangas.
+    /// Preferred language for manga titles.
     public enum TitleLanguage: String, Codable, CaseIterable, Sendable {
         case auto, spanish, english, romaji
 
-        /// Códigos de idioma de los títulos alternativos, por orden de preferencia.
-        /// `romaji` no busca nada: se queda con el título principal de la fuente.
-        public var codes: [String] {
+        /// Language codes of the alternative titles, in order of preference.
+        /// `auto` follows the device's languages and then English; `romaji` looks for none: it keeps the
+        /// source's main title.
+        /// - Parameter systemLanguages: for example `Locale.preferredLanguages` ("es-CO", "en-US").
+        public func codes(systemLanguages: [String] = Locale.preferredLanguages) -> [String] {
             switch self {
-            case .auto: return ["es", "es-la", "en"]
+            case .auto:
+                // Same codes as for chapters, but Spain's Spanish titles before Latin American ones.
+                return ChapterLanguage.preferredCodes(systemLanguages: systemLanguages).flatMap { code -> [String] in
+                    switch code {
+                    case "es-la": return []
+                    case "es": return ["es", "es-la"]
+                    default: return [code]
+                    }
+                }
             case .spanish: return ["es", "es-la"]
             case .english: return ["en"]
             case .romaji: return []
@@ -18,7 +28,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         }
     }
 
-    /// Idiomas de capítulo que se pueden elegir: (código de MangaDex, nombre).
+    /// Chapter languages that can be chosen: (MangaDex code, name in that language).
     public static let availableChapterLanguages: [(code: String, name: String)] = [
         ("es-la", "Español (Latinoamérica)"),
         ("es", "Español (España)"),
@@ -33,20 +43,20 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     public static let maxParallelChaptersRange = 1...4
 
-    /// Fuente que se usa al abrir Buscar.
+    /// Source used when Browse opens.
     public var selectedSourceID: String
-    /// Idiomas de capítulo de la versión anterior (ya no hay ajuste global; se conserva para no romper
-    /// archivos guardados). El idioma ahora se elige dentro de cada manga: ver `mangaChapterLanguages`.
+    /// Chapter languages from earlier versions (there is no global setting anymore; kept so saved files
+    /// keep working). The language is now chosen per manga: see `mangaChapterLanguages`.
     public var chapterLanguages: [String]
     public var titleLanguage: TitleLanguage
-    /// true = imágenes comprimidas (menos datos y menos espacio al descargar).
+    /// true = compressed images (less data, and less space when downloading).
     public var useDataSaver: Bool
-    /// Cuántos capítulos se descargan a la vez.
+    /// How many chapters download at the same time.
     public var parallelChapters: Int
-    /// Fuentes que desactivaste en Ajustes: no aparecen en Buscar, pero lo que guardaste de ellas
-    /// (biblioteca, descargas) sigue funcionando. Las fuentes nuevas empiezan activas.
+    /// Sources turned off in Settings: they don't show in Browse, but what you saved from them
+    /// (library, downloads) keeps working. New sources start turned on.
     public var disabledSourceIDs: [String]
-    /// Idioma de capítulos elegido en cada manga. Clave: ver `languageKey(sourceID:mangaID:)`.
+    /// Chapter language chosen for each manga. Key: see `languageKey(sourceID:mangaID:)`.
     public var mangaChapterLanguages: [String: String]
 
     public static func languageKey(sourceID: String, mangaID: String) -> String {
@@ -75,7 +85,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         !disabledSourceIDs.contains(id)
     }
 
-    // Cada campo es opcional al leer: un archivo de una versión anterior no debe romper nada.
+    // Every field is optional when reading: a file from an earlier version must not break anything.
     public init(from decoder: Decoder) throws {
         let defaults = AppSettings()
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -91,7 +101,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self = sanitized()
     }
 
-    /// Copia con los valores dentro de rango (por si el archivo se editó a mano).
+    /// A copy with every value in range (in case the file was edited by hand).
     public func sanitized() -> AppSettings {
         var copy = self
         copy.parallelChapters = min(
@@ -105,7 +115,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     }
 }
 
-/// Guarda y lee `AppSettings` en un archivo JSON.
+/// Saves and loads `AppSettings` as a JSON file.
 public struct SettingsStore: Sendable {
     private let fileURL: URL
 
@@ -113,14 +123,14 @@ public struct SettingsStore: Sendable {
         self.fileURL = fileURL
     }
 
-    /// Ubicación por defecto: carpeta Documents de la app.
+    /// Default location: the app's Documents folder.
     public static func defaultFileURL() -> URL {
         let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return base.appendingPathComponent("settings.json")
     }
 
-    /// Si el archivo no existe o está dañado, devuelve los valores por defecto.
+    /// If the file is missing or damaged, returns the defaults.
     public func load() -> AppSettings {
         guard let data = try? Data(contentsOf: fileURL),
               let settings = try? JSONDecoder().decode(AppSettings.self, from: data)

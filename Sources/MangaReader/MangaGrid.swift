@@ -2,13 +2,13 @@
 import SwiftUI
 import MangaCore
 
-/// Cuadrícula de portadas. Cada celda navega a `MangaDetailView`
-/// (el destino se declara con `.navigationDestination(for: Manga.self)`).
+/// Grid of covers. Each cell navigates to `MangaDetailView`
+/// (the destination is declared with `.navigationDestination(for: Manga.self)`).
 struct MangaGrid: View {
     let mangas: [Manga]
 
-    /// `alignment: .top`: sin esto, SwiftUI centra cada celda en su fila y una portada con título
-    /// de una línea queda más abajo que las de título de dos líneas.
+    /// `alignment: .top`: without it, SwiftUI centres each cell in its row, and a cover with a
+    /// one-line title sits lower than those with two-line titles.
     private let columns = [GridItem(.adaptive(minimum: 110), spacing: 12, alignment: .top)]
 
     var body: some View {

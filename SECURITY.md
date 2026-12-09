@@ -1,37 +1,37 @@
-# Seguridad
+# Security
 
-## Cómo avisar de un problema
+## How to report a problem
 
-Avisa en privado, desde GitHub: **Security › Report a vulnerability** en este repositorio. No abras
-un issue público para esto.
+Report it privately, from GitHub: **Security › Report a vulnerability** in this repository. Don't
+open a public issue for it.
 
-Cuenta qué parte está afectada (la app, el núcleo `MangaCore`, el formato de fuentes, el CI), qué
-podría hacer un atacante y cómo reproducirlo. El proyecto lo mantiene una sola persona en su tiempo
-libre, así que la respuesta puede tardar algo. El arreglo sale en la siguiente versión y se te
-menciona, salvo que prefieras que no.
+Say which part is affected (the app, the `MangaCore` core, the source format, CI), what an attacker
+could do and how to reproduce it. The project is maintained by one person in their spare time, so
+the answer may take a while. The fix ships in the next version and you're credited, unless you'd
+rather not be.
 
-Solo se da soporte a la última versión.
+Only the latest version is supported.
 
-## Qué entra
+## In scope
 
-- El código de la app (`Sources/MangaReader`) y del núcleo (`Sources/MangaCore`): red, lectura de
-  HTML y JSON, archivos de fuentes importadas, descargas y biblioteca.
-- El workflow de GitHub Actions y los IPA publicados en las versiones (Releases).
+- The app's code (`Sources/MangaReader`) and the core (`Sources/MangaCore`): networking, HTML and
+  JSON parsing, imported source files, downloads and the library.
+- The GitHub Actions workflow and the IPAs published with each version (Releases).
 
-No entran: las webs de las que lee la app, las fuentes que publiquen otras personas, xtool, SideStore,
-AltStore ni iOS.
+Out of scope: the websites the app reads from, sources published by other people, xtool, SideStore,
+AltStore and iOS.
 
-## Lo que conviene saber
+## Good to know
 
-- **Instala solo IPA de las versiones de este repositorio.** Los compila GitHub Actions a partir de
-  una etiqueta y llevan una atestación de origen. Puedes comprobarla con:
+- **Only install IPAs from this repository's releases.** They're built by GitHub Actions from a tag
+  and carry a provenance attestation. You can check it with:
 
   ```bash
   gh attestation verify MangaReader-vX.Y.Z.ipa --repo Xenoni/MangaReader
   ```
 
-  y la suma con `sha256sum -c SHA256SUMS`. El IPA no va firmado: lo firma con tu Apple ID la
-  herramienta con la que lo instalas.
-- **Una fuente importada decide a qué servidores se conecta la app.** Importa solo archivos de gente
-  de confianza. Qué puede y qué no puede hacer una fuente, y los límites que aplica la app, están en
-  [docs/FUENTES.md](docs/FUENTES.md#seguridad-qué-puede-hacer-una-fuente-importada).
+  and the checksum with `sha256sum -c SHA256SUMS`. The IPA isn't signed: the tool you install it
+  with signs it with your Apple ID.
+- **An imported source decides which servers the app connects to.** Only import files from people
+  you trust. What a source can and can't do, and the limits the app enforces, are described in
+  [docs/SOURCES.md](docs/SOURCES.md#security-what-an-imported-source-can-do).
