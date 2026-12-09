@@ -25,21 +25,27 @@ targets:
     platform: iOS
     sources:
       - path: Sources/MangaReader
+      # Icono: el mismo PNG que usa xtool (iconPath), copiado a la raíz de la app como AppIcon.png.
+      - path: Resources/AppIcon.png
+        buildPhase: resources
     dependencies:
       - package: MangaCore
         product: MangaCore
     info:
       path: build-info/Info.plist
       properties:
-        CFBundleDisplayName: Manga Reader
+        # Mismo Info.plist que genera xtool (xtool.yml + MangaReader-Info.plist); un test los compara.
+        CFBundleDisplayName: MangaReader
+        CFBundleIconFile: AppIcon
+        # Descargas en segundo plano (iOS 26): <bundleID>.download, igual que en MangaReader-Info.plist.
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.xenon.MangaReader.download
         # El CI pone la versión de la etiqueta (vX.Y.Z) y el número de ejecución.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

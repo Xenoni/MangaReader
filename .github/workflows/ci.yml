@@ -61,7 +61,9 @@ jobs:
   # 3) IPA sin firmar, compilado en macOS con XcodeGen + xcodebuild.
   build-ipa:
     name: IPA (macOS)
-    runs-on: macos-15
+    # macOS 26 trae Xcode 26 (SDK de iOS 26, Swift 6.2): con uno anterior se quedaría fuera el código de
+    # descargas en segundo plano, que va dentro de `#if compiler(>=6.2)`.
+    runs-on: macos-26
     needs: test
     env:
       XCODEGEN_VERSION: "2.49.0"
@@ -122,6 +124,19 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
+
+      - name: Comprobar el Info.plist del IPA
+        run: |
+          set -eu
+          app=$(find build/MangaReader.xcarchive/Products -maxdepth 3 -name '*.app' | head -1)
+          plist="$app/Info.plist"
+          sdk=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$plist")
+          bg=$(/usr/libexec/PlistBuddy -c 'Print :BGTaskSchedulerPermittedIdentifiers:0' "$plist")
+          icon=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$plist")
+          echo "SDK $sdk, tarea $bg, icono $icon"
+          case "$sdk" in iphoneos2[6-9]*|iphoneos[3-9][0-9]*) ;; *) echo "::error::hace falta el SDK de iOS 26 o posterior"; exit 1 ;; esac
+          [ "$bg" = "com.xenon.MangaReader.download" ] || { echo "::error::falta la tarea de descargas"; exit 1; }
+          ls "$app/$icon"*.png > /dev/null || { echo "::error::falta el icono"; exit 1; }
 
       - name: Comprobar la dependencia usada
         run: |
