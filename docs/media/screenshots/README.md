@@ -6,24 +6,22 @@ Real screenshots of the app, shown in the README gallery.
 
 | File | Screen |
 |---|---|
-| `iphone-library.webp` | Library with two saved series |
+| `iphone-browse.webp` | Browse with the demo source selected |
 | `iphone-details.webp` | A series page with the chapter language picker and the chapter list |
+| `iphone-reader.webp` | Vertical reader on page 2 of the demo chapter, with the controls showing |
+| `iphone-reader-paged.webp` | Paged reader (right to left) on page 1 of the demo chapter |
 | `iphone-downloads.webp` | Downloads with two saved chapters and the space used |
 | `iphone-settings.webp` | Settings: sources, import, data saver, download options |
 
-They were taken on an iPhone in dark mode, with the interface in English. The covers and the summary come
-from MangaDex series, so they were pixelated before adding the files; nothing else in the screens was
-changed. The images were resized to 720 px wide and converted to WebP without metadata.
+They were taken on an iPhone in dark mode, with the interface in English. Browse and the two reader shots
+show the demo source and are unedited. In the series page and Downloads, the covers and the summary come
+from a MangaDex series, so they were pixelated before adding the files; nothing else was changed. The images were resized to 720 px wide and converted to WebP without metadata.
 
-## Still missing
+## Wanted
 
-- **The reader**, ideally the vertical mode on page 2 or 3 of the demo chapter with the controls
-  showing (`iphone-reader.webp`). It's the screen people most want to see, and it shouldn't show pages
-  of a commercial series.
-- Optional: **Browse** with the demo source selected (`iphone-browse.webp`), a light-mode shot, and the
-  paged reader on an iPad in landscape (`ipad-reader.webp`) if one is available.
-
-Shots that use the demo source don't need any redaction, and they could later replace the current ones.
+- A light-mode shot, and the paged reader on an iPad in landscape (`ipad-reader.webp`) if one is
+  available.
+- The series page and Downloads taken with the demo source, to replace the pixelated ones.
 
 ## Using the demo source
 
