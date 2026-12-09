@@ -30,12 +30,16 @@ The interface is in English and Spanish and follows the device language. There's
 or tracking of its own: everything you save stays on the device.
 
 <p align="center">
-  <img src="docs/media/screenshots/iphone-library.webp" width="24%" alt="Library tab with two saved series shown as a grid of covers">
-  <img src="docs/media/screenshots/iphone-details.webp" width="24%" alt="A series page: cover, status and summary, the chapter language picker and the chapter list">
-  <img src="docs/media/screenshots/iphone-downloads.webp" width="24%" alt="Downloads tab listing two saved chapters with their size and the total space used">
-  <img src="docs/media/screenshots/iphone-settings.webp" width="24%" alt="Settings: MangaDex toggle, source import, data saver and download options">
+  <img src="docs/media/screenshots/iphone-browse.webp" width="32%" alt="Browse tab showing the demo source: a grid of four original demo covers">
+  <img src="docs/media/screenshots/iphone-details.webp" width="32%" alt="A series page: cover, status and summary, the chapter language picker and the chapter list">
+  <img src="docs/media/screenshots/iphone-reader.webp" width="32%" alt="Vertical reader on a page of the demo chapter, with the mode picker at the top and previous and next buttons at the bottom">
 </p>
-<p align="center"><sub>iPhone, dark mode. Covers and summaries of third-party series are pixelated.</sub></p>
+<p align="center">
+  <img src="docs/media/screenshots/iphone-reader-paged.webp" width="32%" alt="Paged reader, right to left, on the first page of the demo chapter, with the page counter at 1 of 6">
+  <img src="docs/media/screenshots/iphone-downloads.webp" width="32%" alt="Downloads tab listing two saved chapters with their size and the total space used">
+  <img src="docs/media/screenshots/iphone-settings.webp" width="32%" alt="Settings: MangaDex toggle, source import, data saver and download options">
+</p>
+<p align="center"><sub>iPhone, dark mode. Browse and the reader show the demo source; covers and summaries of third-party series are pixelated.</sub></p>
 
 ## Features
 

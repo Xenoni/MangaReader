@@ -33,12 +33,16 @@ La documentación técnica (instalación detallada, formato de fuentes, compilac
 inglés; aquí tienes el resumen.
 
 <p align="center">
-  <img src="docs/media/screenshots/iphone-library.webp" width="24%" alt="Pestaña Biblioteca con dos series guardadas en una cuadrícula de portadas">
-  <img src="docs/media/screenshots/iphone-details.webp" width="24%" alt="Ficha de una serie: portada, estado y resumen, selector de idioma y lista de capítulos">
-  <img src="docs/media/screenshots/iphone-downloads.webp" width="24%" alt="Pestaña Descargas con dos capítulos guardados, su tamaño y el espacio total usado">
-  <img src="docs/media/screenshots/iphone-settings.webp" width="24%" alt="Ajustes: interruptor de MangaDex, importación de fuentes, ahorro de datos y opciones de descarga">
+  <img src="docs/media/screenshots/iphone-browse.webp" width="32%" alt="Pestaña Buscar con la fuente de demostración: cuadrícula con cuatro portadas originales">
+  <img src="docs/media/screenshots/iphone-details.webp" width="32%" alt="Ficha de una serie: portada, estado y resumen, selector de idioma y lista de capítulos">
+  <img src="docs/media/screenshots/iphone-reader.webp" width="32%" alt="Lector vertical en una página del capítulo de demostración, con el selector de modo arriba y los botones de anterior y siguiente abajo">
 </p>
-<p align="center"><sub>iPhone en modo oscuro (interfaz en inglés). Las portadas y los resúmenes de series de terceros están pixelados.</sub></p>
+<p align="center">
+  <img src="docs/media/screenshots/iphone-reader-paged.webp" width="32%" alt="Lector por páginas, de derecha a izquierda, en la primera página del capítulo de demostración, con el contador en 1 de 6">
+  <img src="docs/media/screenshots/iphone-downloads.webp" width="32%" alt="Pestaña Descargas con dos capítulos guardados, su tamaño y el espacio total usado">
+  <img src="docs/media/screenshots/iphone-settings.webp" width="32%" alt="Ajustes: interruptor de MangaDex, importación de fuentes, ahorro de datos y opciones de descarga">
+</p>
+<p align="center"><sub>iPhone en modo oscuro (interfaz en inglés). Buscar y el lector muestran la fuente de demostración; las portadas y los resúmenes de series de terceros están pixelados.</sub></p>
 
 ## Funciones
 
